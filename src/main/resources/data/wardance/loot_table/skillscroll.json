@@ -9,7 +9,7 @@
           "name": "wardance:scroll",
           "functions": [
             {
-              "function": "set_nbt",
+              "function": "minecraft:set_custom_data",
               "tag": "{skills: 1, randomSelection: 4, style: 0, randomPick: 0}"
             }
           ]

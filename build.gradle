@@ -1,10 +1,10 @@
 //file:noinspection InconsistentLineSeparators
 plugins {
+    id 'java-library'
     id 'eclipse'
     id 'idea'
     id 'maven-publish'
-    id 'net.neoforged.gradle' version '[6.0.18,6.2)'
-    id 'org.spongepowered.mixin' version '0.7.+'
+    id 'net.neoforged.moddev' version '2.0.150'
 }
 
 version = mod_version
@@ -14,92 +14,56 @@ base {
     archivesName = mod_id
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
-minecraft {
-    mappings channel: mapping_channel, version: mapping_version
 
-    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
+neoForge {
+    version = project.neo_version
 
-    copyIdeResources = true
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+
+    accessTransformers {
+        file('src/main/resources/META-INF/accesstransformer.cfg')
+    }
 
     runs {
         client {
-            workingDirectory project.file('run')
-
-            property 'mixin.env.disableRefMap', 'true'
-
-            property 'forge.logging.markers', 'SCAN,REGISTRIES,REGISTRYDUMP'
-
-            property 'forge.logging.console.level', 'debug'
-
-            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
-
-            environment 'WAYLAND_DISPLAY', ''
-            environment 'GDK_BACKEND', 'x11'
-            environment 'SDL_VIDEODRIVER', 'x11'
-            environment 'QT_QPA_PLATFORM', 'xcb'
-            environment 'XDG_SESSION_TYPE', 'x11'
-
-            arg '-mixin.config=wardance.mixins.json'
-
-            mods {
-                wardance {
-                    source sourceSets.main
-                }
-            }
+            client()
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
         server {
-            workingDirectory project.file('run')
-
-            property 'mixin.env.disableRefMap', 'true'
-
-            property 'forge.logging.markers', 'SCAN,REGISTRIES,REGISTRYDUMP'
-
-            property 'forge.logging.console.level', 'debug'
-
-            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
-
-            arg '-mixin.config=wardance.mixins.json'
-
-            mods {
-                wardance {
-                    source sourceSets.main
-                }
-            }
+            server()
+            programArgument '--nogui'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
         data {
-            workingDirectory project.file('run')
+            data()
+            programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
+        }
 
-            property 'forge.logging.markers', 'REGISTRIES'
+        configureEach {
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.DEBUG
+        }
+    }
 
-            property 'forge.logging.console.level', 'debug'
-
-            property 'mixin.env.disableRefMap', 'true'
-
-            args '--mod', 'wardance', '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
-
-            arg '-mixin.config=wardance.mixins.json'
-
-            mods {
-                wardance {
-                    source sourceSets.main
-                }
-            }
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
         }
     }
 }
 
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
-mixin {
-    add sourceSets.main, "wardance.refmap.json"
-}
-
 repositories {
+    mavenLocal()
     maven {
         name = "CurseForge"
         url = "https://www.cursemaven.com"
@@ -120,38 +84,18 @@ repositories {
         url = "https://modmaven.dev"
     }
     flatDir {
-        dirs 'runtime-mods'
+        dirs 'runtime-mods', '../attributizer/build/libs', '../footwork/build/libs'
     }
 }
 
 dependencies {
-    minecraft "net.neoforged:forge:${minecraft_version}-${neo_version}"
+    // local builds
+    implementation fileTree(dir: '../attributizer/build/libs', include: ['*.jar'])
+    implementation fileTree(dir: '../footwork/build/libs', include: ['*.jar'])
 
-    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
-
-    //Patchouli
-    implementation fg.deobf("curse.maven:patchouli-306770:4636277")
-    compileOnly fg.deobf("curse.maven:feathers-699933:4814309")
-    compileOnly fg.deobf("curse.maven:elenaidodge2-442962:4814313")
-    runtimeOnly fg.deobf("curse.maven:moonlight-499980:4800629")
-    runtimeOnly fg.deobf("curse.maven:dummy-225738:4724732")
-    runtimeOnly fg.deobf("curse.maven:neat-238372:5838485")
-    runtimeOnly fg.deobf("curse.maven:artificersarmory-1502992:8501215")
-    runtimeOnly fg.deobf("curse.maven:geckolib-388172:8285794")
-
-    def ctDep = 'com.blamejared.crafttweaker:CraftTweaker-forge-1.20.1:14.0.60'
-    //compileOnly(ctDep)
-    //runtimeOnly(fg.deobf(ctDep))
-    implementation fg.deobf(ctDep)
-    implementation fg.deobf("jackiecrazy.attributizer:attributizer-3.2:${mc_version}")
-    //implementation fg.deobf("com.mialliance:mialliance-4.5.0:${mc_version}")
-    implementation fg.deobf("jackiecrazy.footwork:footwork-${footwork_version}:${mc_version}")
-    implementation fg.deobf("jackiecrazy.cloakanddagger:cloakanddagger-${cd_version}:${mc_version}")
-
-//    implementation fg.deobf("dev.shadowsoffire:Placebo:${placebo_version}-${mc_version}")
-//    implementation fg.deobf("dev.shadowsoffire:Apotheosis:${apotheosis_version}-${mc_version}")
-//    runtimeOnly fg.deobf("curse.maven:attributefix-280510:4911084")
-
+    // Patchouli
+    compileOnly "vazkii.patchouli:Patchouli:${patchouli_version}:api"
+    runtimeOnly "vazkii.patchouli:Patchouli:${patchouli_version}"
 }
 
 tasks.named('jar', Jar).configure {
@@ -164,30 +108,31 @@ tasks.named('jar', Jar).configure {
                 'Implementation-Version'  : project.jar.archiveVersion,
                 'Implementation-Vendor'   : mod_authors,
                 'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
-                "MixinConfigs": "wardance.mixins.json"
         ])
     }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-
-    finalizedBy 'reobfJar'
 }
 
-// This block of code expands all declared replace properties in the specified resource targets.
-// A missing property will result in an error. Properties are expanded using ${} Groovy notation.
-// When "copyIdeResources" is enabled, this will also run before the game launches in IDE environments.
-// See https://docs.gradle.org/current/dsl/org.gradle.language.jvm.tasks.ProcessResources.html
 tasks.withType(ProcessResources).configureEach {
     var replaceProperties = [
-            minecraft_version   : minecraft_version, minecraft_version_range: minecraft_version_range,
-            neo_version         : neo_version, neo_version_range: neo_version_range,
-            loader_version_range: loader_version_range,
-            mod_id              : mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
-            mod_authors         : mod_authors, mod_description: mod_description, pack_format_number: pack_format_number,
-            footwork_version: footwork_version,
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            neo_version_range      : neo_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description,
+            pack_format_number     : pack_format_number,
+            footwork_version       : footwork_version,
+            attributizer_version   : attributizer_version,
     ]
     inputs.properties replaceProperties
 
-    filesMatching(['META-INF/mods.toml','META-INF/neoforge.mods.toml', 'pack.mcmeta']) {
+    filesMatching(['META-INF/neoforge.mods.toml', 'pack.mcmeta']) {
         expand replaceProperties + [project: project]
     }
 }
@@ -195,7 +140,7 @@ tasks.withType(ProcessResources).configureEach {
 publishing {
     publications {
         register('mavenJava', MavenPublication) {
-            artifact jar
+            from components.java
         }
     }
     repositories {
@@ -206,5 +151,12 @@ publishing {
 }
 
 tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+    options.encoding = 'UTF-8'
+}
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
 }

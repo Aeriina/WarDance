@@ -1,4 +1,6 @@
 package jackiecrazy.wardance.handlers;
+import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.bus.api.ICancellableEvent;
 
 import jackiecrazy.footwork.api.CombatDamageSource;
 import jackiecrazy.footwork.capability.action.ActionData;
@@ -50,19 +52,20 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.ProjectileImpactEvent;
-import net.minecraftforge.event.entity.living.*;
-import net.minecraftforge.event.entity.player.AttackEntityEvent;
-import net.minecraftforge.event.entity.player.CriticalHitEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
+import net.neoforged.neoforge.event.entity.living.*;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 
 import java.util.UUID;
 
-@Mod.EventBusSubscriber(modid = WarDance.MODID)
+@EventBusSubscriber(modid = WarDance.MODID)
 public class CombatHandler {
 
     public static final String SPIRITKB = "kbMult";
@@ -80,7 +83,7 @@ public class CombatHandler {
         if (e.getProjectile() != null && CombatUtils.isDragging(e.getEntity(), e.getProjectile().getOwner())) {
             e.setRallyPercentage(1 - (1 - e.getRallyPercentage()) / 2);
             e.setPostureConsumption(e.getPostureConsumption() / 2);
-            e.setResult(Event.Result.ALLOW);
+            e.setResult(TriState.TRUE);
         }
     }
 
@@ -89,7 +92,7 @@ public class CombatHandler {
         if (e.getAttacker() != null && CombatUtils.isDragging(e.getEntity(), e.getAttacker())) {
             e.setRallyPercentage(1 - (1 - e.getRallyPercentage()) / 2);
             e.setPostureConsumption(e.getPostureConsumption() / 2);
-            e.setResult(Event.Result.ALLOW);
+            e.setResult(TriState.TRUE);
         }
     }
 
@@ -100,7 +103,7 @@ public class CombatHandler {
     public static void mudamudamuda(LivingEntityUseItemEvent e) {
         InteractionHand h = e.getEntity().getMainHandItem() == e.getItem() ? InteractionHand.MAIN_HAND : e.getEntity().getOffhandItem() == e.getItem() ? InteractionHand.OFF_HAND : null;
         if (h != null && CombatData.getCap(e.getEntity()).getHandBind(h) > 0) {
-            if (e.isCancelable()) e.setCanceled(true);
+            if (e instanceof ICancellableEvent ce) ce.setCanceled(true);
             e.setDuration(-1);
         }
     }
@@ -182,7 +185,7 @@ public class CombatHandler {
 
             //mobs cannot parry so we resolve parry first
             ProjectileDefendEvent.Parry pe1 = new ProjectileDefendEvent.Parry(uke, projectile, defendingHand == null ? InteractionHand.OFF_HAND : defendingHand, defend == null ? ItemStack.EMPTY : defend, rallyMult);
-            MinecraftForge.EVENT_BUS.post(pe1);
+            NeoForge.EVENT_BUS.post(pe1);
 
             //successful
             if (pe1.success()) {
@@ -216,8 +219,8 @@ public class CombatHandler {
 
             //block event
             ProjectileDefendEvent.Block pe2 = new ProjectileDefendEvent.Block(uke, projectile, defendingHand, defend, rallyMult);
-            if (force) pe2.setResult(Event.Result.ALLOW);
-            MinecraftForge.EVENT_BUS.post(pe2);
+            if (force) pe2.setResult(TriState.TRUE);
+            NeoForge.EVENT_BUS.post(pe2);
 
             //successful
             if (pe2.success()) {
@@ -260,9 +263,7 @@ public class CombatHandler {
                 double power = pe.getReturnVec().x / pe.getReturnVec().normalize().x;
                 projectile.shoot(pe.getReturnVec().x, pe.getReturnVec().y, pe.getReturnVec().z, (float) power, 0);
                 if(projectile instanceof AbstractHurtingProjectile ahp){
-                    ahp.xPower=pe.getReturnVec().x;
-                    ahp.yPower=pe.getReturnVec().y;
-                    ahp.zPower=pe.getReturnVec().z;
+                    ahp.setDeltaMovement(pe.getReturnVec());
                 }
             }
         } else projectile.remove(Entity.RemovalReason.KILLED);
@@ -270,7 +271,7 @@ public class CombatHandler {
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void cancel(final LivingAttackEvent e) {
+    public static void cancel(final LivingIncomingDamageEvent e) {
         if (GeneralConfig.debug && !e.getEntity().level().isClientSide) {
             WarDance.LOGGER.debug("attack from " + e.getSource() + " started with amount " + e.getAmount());
         }
@@ -312,15 +313,14 @@ public class CombatHandler {
                     return;
                 }
                 //footwork code for combat manipulation
-                if (seme.getMainHandItem().getCapability(CombatManipulator.CAP).resolve().isPresent()) {
-                    e.setCanceled(seme.getMainHandItem().getCapability(CombatManipulator.CAP).resolve().get().canAttack(e.getSource(), seme, uke, seme.getMainHandItem(), e.getAmount()));
+                CombatManipulator.getCap(seme.getMainHandItem()).ifPresent(cap -> e.setCanceled(cap.canAttack(e.getSource(), seme, uke, seme.getMainHandItem(), e.getAmount()))); if (false) {
                 }
             }
         }
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)//because compat with Better Hurt Timer...
-    public static void parry(final LivingAttackEvent e) {
+    public static void parry(final LivingIncomingDamageEvent e) {
         //if physical attack with source
         if (!e.getEntity().level().isClientSide && e.getSource() != null && DamageUtils.isPhysicalAttack(e.getSource())) {
             LivingEntity uke = e.getEntity();
@@ -371,7 +371,7 @@ public class CombatHandler {
                     }
 
                     //handle capability and any on-hit effects
-                    seme.getMainHandItem().getCapability(CombatManipulator.CAP).ifPresent((i) -> i.attackStart(e.getSource(), seme, uke, seme.getMainHandItem(), e.getAmount()));
+                    CombatManipulator.getCap(seme.getMainHandItem()).ifPresent((i) -> i.attackStart(e.getSource(), seme, uke, seme.getMainHandItem(), e.getAmount()));
 
                     //blocking, no longer useful due to me directly interfacing with block
 //                if (uke.isBlocking()) {
@@ -441,7 +441,7 @@ public class CombatHandler {
                 canBreach |= semeCap.alreadyProc("canBreach");
 
                 MeleePostureEvent.Pre pe = new MeleePostureEvent.Pre(uke, seme, attackingHand, attack, atkMult, original, e.getSource(), e.getAmount(), canBreach);
-                MinecraftForge.EVENT_BUS.post(pe);
+                NeoForge.EVENT_BUS.post(pe);
                 //strictly speaking the "original" that the defender receives starts here, so update the "original" value
                 atkMult = original = pe.getPostureConsumption();
                 canBreach = pe.canBreach();
@@ -516,7 +516,7 @@ public class CombatHandler {
 
                 //begin parry resolution
                 MeleePostureEvent.Defense.Parry pe1 = new MeleePostureEvent.Defense.Parry(uke, seme, ukeCap.isParrying(), attackingHand, attack, defendingHand, defend, finalPostureConsumption, originalPostureConsumption, e.getSource(), e.getAmount(), rallyPerc, canBreach);
-                MinecraftForge.EVENT_BUS.post(pe1);
+                NeoForge.EVENT_BUS.post(pe1);
 
                 //success!
                 if (pe1.success()) {
@@ -529,7 +529,7 @@ public class CombatHandler {
 
                 //begin block resolution
                 MeleePostureEvent.Defense.Block pe2 = new MeleePostureEvent.Defense.Block(uke, seme, (defenderMaybeBlocking && defend != null), attackingHand, attack, defendingHand, defend, finalPostureConsumption, originalPostureConsumption, e.getSource(), e.getAmount(), rallyPerc, canBreach);
-                MinecraftForge.EVENT_BUS.post(pe2);
+                NeoForge.EVENT_BUS.post(pe2);
 
                 //success!
                 if (pe2.success() && ukeCap.consumePosture(seme, pe2.getPostureConsumption(), pe2.getRallyPercentage(), pe2.canBreach()) == 0) {
@@ -560,7 +560,7 @@ public class CombatHandler {
             //parry nukes and the earth
             if (e.getSource().is(DamageTypeTags.IS_FALL) || e.getSource().is(DamageTypeTags.IS_EXPLOSION) || e.getSource().is(DamageTypeTags.IS_LIGHTNING) || e.getSource().getEntity() != null) {
                 MeleePostureEvent.Environment pe1 = new MeleePostureEvent.Environment(e.getEntity(), CombatData.getCap(e.getEntity()).isParrying(), e.getAmount(), e.getSource(), e.getAmount(), true);
-                MinecraftForge.EVENT_BUS.post(pe1);
+                NeoForge.EVENT_BUS.post(pe1);
                 if (pe1.success()) {
                     e.setCanceled(true);
                     if (!pe1.isCanceled())
@@ -586,16 +586,17 @@ public class CombatHandler {
     public static void critHooks(CriticalHitEvent e) {
         if (!e.getEntity().level().isClientSide && e.getTarget() instanceof LivingEntity uke) {
             LivingEntity seme = e.getEntity();
-            if (seme.getMainHandItem().getCapability(CombatManipulator.CAP).isPresent()) {
-                e.setResult(seme.getMainHandItem().getCapability(CombatManipulator.CAP).resolve().get().critCheck(seme, uke, seme.getMainHandItem(), e.getOldDamageModifier(), e.isVanillaCritical()));
-                e.setDamageModifier(seme.getMainHandItem().getCapability(CombatManipulator.CAP).resolve().get().critDamage(seme, uke, seme.getMainHandItem()));
-            }
+            CombatManipulator.getCap(seme.getMainHandItem()).ifPresent(cap -> {
+                TriState cr = cap.critCheck(seme, uke, seme.getMainHandItem(), e.getVanillaMultiplier(), e.isVanillaCritical());
+                if (cr != TriState.DEFAULT) e.setCriticalHit(cr.isTrue());
+                e.setDamageMultiplier(cap.critDamage(seme, uke, seme.getMainHandItem()));
+            });
             if (WeaponStats.isWeapon(seme, seme.getMainHandItem())) {
                 final HitInfo info = WeaponStats.getHitInfo(seme.getMainHandItem(), seme, CombatUtils.getAttackState(seme));
-                e.setResult(info.isCrit() ? Event.Result.ALLOW : Event.Result.DENY);
-                e.setDamageModifier((float) info.getCritDamage());
+                e.setCriticalHit(info.isCrit());
+                e.setDamageMultiplier((float) info.getCritDamage());
             }
-            e.setDamageModifier((float) (e.getDamageModifier() * seme.getAttributeValue(WarAttributes.CRIT_DAMAGE.get())));
+            e.setDamageMultiplier((float) (e.getDamageMultiplier() * seme.getAttributeValue(WarAttributes.CRIT_DAMAGE)));
         }
     }
 
@@ -604,9 +605,9 @@ public class CombatHandler {
         if (!e.getEntity().level().isClientSide) {
             LivingEntity uke = e.getEntity();
             LivingEntity seme = e.getAttacker();
-            seme.getMainHandItem().getCapability(CombatManipulator.CAP).ifPresent((i) -> i.onKnockingBack(seme, uke, seme.getMainHandItem(), e.getOriginalStrength()));
-            uke.getMainHandItem().getCapability(CombatManipulator.CAP).ifPresent((i) -> i.onBeingKnockedBack(seme, uke, seme.getMainHandItem(), e.getOriginalStrength()));
-            uke.getOffhandItem().getCapability(CombatManipulator.CAP).ifPresent((i) -> i.onBeingKnockedBack(seme, uke, seme.getOffhandItem(), e.getOriginalStrength()));
+            CombatManipulator.getCap(seme.getMainHandItem()).ifPresent((i) -> i.onKnockingBack(seme, uke, seme.getMainHandItem(), e.getOriginalStrength()));
+            CombatManipulator.getCap(uke.getMainHandItem()).ifPresent((i) -> i.onBeingKnockedBack(seme, uke, seme.getMainHandItem(), e.getOriginalStrength()));
+            CombatManipulator.getCap(uke.getOffhandItem()).ifPresent((i) -> i.onBeingKnockedBack(seme, uke, seme.getOffhandItem(), e.getOriginalStrength()));
             if (CombatData.getCap(seme).getSpirit() >= CombatData.getCap(seme).getMaxSpirit()) {
                 e.setStrength((float) (e.getOriginalStrength() * 1.3));
             }
@@ -642,17 +643,17 @@ public class CombatHandler {
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void pain(LivingHurtEvent e) {
+    public static void pain(LivingDamageEvent.Pre e) {
         final LivingEntity uke = e.getEntity();
         final DamageSource source = e.getSource();
         if (GeneralConfig.debug && !uke.level().isClientSide) {
-            WarDance.LOGGER.debug("damage from " + source + " received with amount " + e.getAmount());
+            WarDance.LOGGER.debug("damage from " + source + " received with amount " + e.getNewDamage());
         }
         DamageSource ds = source;
-        if (Float.isNaN(e.getAmount())) {
-            WarDance.LOGGER.fatal("intercepted a livinghurtevent with nan damage, canceling");
-            e.setAmount(0);
-            e.setCanceled(true);
+        if (Float.isNaN(e.getNewDamage())) {
+            WarDance.LOGGER.fatal("intercepted a LivingDamageEvent.Pre with nan damage, canceling");
+            e.setNewDamage(0);
+            e.setNewDamage(0);
             return;
         }
         final ICombatCapability cap = CombatData.getCap(uke);
@@ -662,36 +663,36 @@ public class CombatHandler {
         //Simple formula. Less than 10% health per hit=1 posture, 30%=3, any more = 7. Cannot stun.
 //        if (ds.getEntity() != null && ds.isIndirect()) {
 //            float amnt = 1;
-//            if (e.getAmount() > uke.getMaxHealth() * 0.1) amnt = 3;
-//            if (e.getAmount() > uke.getMaxHealth() * 0.3) amnt = 7;
+//            if (e.getNewDamage() > uke.getMaxHealth() * 0.1) amnt = 3;
+//            if (e.getNewDamage() > uke.getMaxHealth() * 0.3) amnt = 7;
 //            cap.consumePosture(null, amnt, false);
 //            cap.tickProc("noShake");
 //        }
 
         // combo reduces direct damage
-        final float dmg = e.getAmount();
+        final float dmg = e.getNewDamage();
         float comboDefense = 0;
         //reduction starts at half and increases with your combo
         comboDefense = 1 / Math.max(1, StylishData.getCap(uke).getCombo());
-        e.setAmount(dmg * comboDefense);
+        e.setNewDamage(dmg * comboDefense);
         if (ds.getEntity() != null) {
             //StylishData.getCap(uke).resetCombo();//reset combo for direct hits
 //            if (ds.getEntity() instanceof Mob m && CombatData.getCap(m).getPosture() <= 0) {
 //                //overextension penalty
 //                //CombatData.getCap(m).pin(10);
-//                CombatData.getCap(m).recordDamage(e.getAmount() / 2);
-//                e.setAmount(e.getAmount() * 0.3f);
+//                CombatData.getCap(m).recordDamage(e.getNewDamage() / 2);
+//                e.setNewDamage(e.getNewDamage() * 0.3f);
 //                m.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20));
 //            }
         }
 
         if (GeneralConfig.debug && !uke.level().isClientSide) {
-            WarDance.LOGGER.debug("combo guard has been resolved, damage is now " + e.getAmount());
+            WarDance.LOGGER.debug("combo guard has been resolved, damage is now " + e.getNewDamage());
         }
 
         //fall damage deducts posture
         if (source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypeTags.IS_EXPLOSION)) {
-            cap.consumePosture(null, e.getAmount(), ICombatCapability.BreachLevel.STUN);
+            cap.consumePosture(null, e.getNewDamage(), ICombatCapability.BreachLevel.STUN);
         }
 
         //weapon on hit effects
@@ -707,25 +708,25 @@ public class CombatHandler {
                 if (fwe != null) fwe.drag(uke, sweepInfo.getDrag().strength(), sweepInfo.getDrag().duration());
             }
             double luckDiff = WarDance.rand.nextFloat() * (GeneralUtils.getAttributeValueSafe(trueSource, Attributes.LUCK)) - WarDance.rand.nextFloat() * (GeneralUtils.getAttributeValueSafe(uke, Attributes.LUCK));
-            e.setAmount(e.getAmount() + (float) luckDiff * GeneralConfig.luck);
+            e.setNewDamage(e.getNewDamage() + (float) luckDiff * GeneralConfig.luck);
 
             if (GeneralConfig.debug && !uke.level().isClientSide) {
-                WarDance.LOGGER.debug("luck has been resolved, damage is now " + e.getAmount());
+                WarDance.LOGGER.debug("luck has been resolved, damage is now " + e.getNewDamage());
             }
 
             //consume stamina if we didn't do it yet, somehow
             if (!semeCap.alreadyProc("oncePerAttack") && !source.is(WarTags.NO_SPIRIT_COST)) {
-                final float exhausted = semeCap.doConsumeSpirit((float) (e.getAmount() * sweepInfo.spirit_multiplier()));
+                final float exhausted = semeCap.doConsumeSpirit((float) (e.getNewDamage() * sweepInfo.spirit_multiplier()));
                 cap.recordDamage(exhausted);
-                e.setAmount(e.getAmount() - exhausted);
+                e.setNewDamage(e.getNewDamage() - exhausted);
                 semeCap.tickProc("oncePerAttack");
             } else if (semeCap.alreadyProc(SPIRITKB)) {
                 //overcommitment penalty
-                //e.setAmount(e.getAmount() / 2);
+                //e.setNewDamage(e.getNewDamage() / 2);
             }
 
             if (GeneralConfig.debug && !uke.level().isClientSide) {
-                WarDance.LOGGER.debug("stamina has been resolved, damage is now " + e.getAmount());
+                WarDance.LOGGER.debug("stamina has been resolved, damage is now " + e.getNewDamage());
             }
         }
 
@@ -739,33 +740,33 @@ public class CombatHandler {
                 || source.is(WarTags.NO_DARKTIDE_DMG)
                 || uke.getType().is(MobSpecs.NO_DARKTIDE);
         final boolean environmentalDamage = (source.getEntity() == null);
-        final boolean nonMeleeDamage = source.isIndirect() || !(source.getEntity() instanceof LivingEntity le);//|| CombatUtils.getAttackState(le) == WeaponStats.AttackState.UNDEFINED;//skip the whole darktide spiel
+        final boolean nonMeleeDamage = !source.isDirect() || !(source.getEntity() instanceof LivingEntity le);//|| CombatUtils.getAttackState(le) == WeaponStats.AttackState.UNDEFINED;//skip the whole darktide spiel
         //nonplayers cannot hold on and will vaporize if the damage is too high
-        if (!(uke instanceof Player) && e.getAmount() > uke.getMaxHealth() * 2) {
-            e.setAmount(e.getAmount() + cap.getRecordedDamage());
+        if (!(uke instanceof Player) && e.getNewDamage() > uke.getMaxHealth() * 2) {
+            e.setNewDamage(e.getNewDamage() + cap.getRecordedDamage());
             cap.stopRecording(null);
         } else if (!skipDarkTide && !cap.isStunned() && !cap.alreadyProc("knockdown")) {
             //yeah this is basically darktide with discrimination
-            final float dtEff = (float) uke.getAttributeValue(WarAttributes.COMPOSURE.get());
+            final float dtEff = (float) uke.getAttributeValue(WarAttributes.COMPOSURE);
             final float reduction = Mth.clamp(cap.getPosturePercentage() * dtEff, 0, 1);
             // environmental: only deal damage at 0 qi for both mobs and players
             if (environmentalDamage) {
                 cap.tickProc("cancelShake");
                 if (cap.consumePosture(QiCosts.translateEnvironment(ds), 1) == 0) {
-                    e.setAmount(e.getAmount() * Mth.clamp(1 - dtEff, 0, 1));
+                    e.setNewDamage(e.getNewDamage() * Mth.clamp(1 - dtEff, 0, 1));
                     cap.tickProc("deathDenied");
-                }//else e.setAmount(e.getAmount()/2);
+                }//else e.setNewDamage(e.getNewDamage()/2);
             } else if (uke instanceof Player) {
                 //players
                 // you cannot die unless you are knocked down
                 // vs projectile: qi drain then internal damage
                 // vs melee: damage and posture simultaneously
                 //cap.tickProc("deathDenied");
-                cap.recordDamage(e.getAmount() * reduction);
-                e.setAmount(e.getAmount() * (1 - reduction));
-                //e.setAmount(0);
+                cap.recordDamage(e.getNewDamage() * reduction);
+                e.setNewDamage(e.getNewDamage() * (1 - reduction));
+                //e.setNewDamage(0);
                 if (nonMeleeDamage && cap.getPosture() > 0) {
-                    e.setAmount(0);
+                    e.setNewDamage(0);
                     cap.tickProc("deathDenied");
                 }
             } else {
@@ -774,43 +775,43 @@ public class CombatHandler {
                 // vs melee: qi drain then damage
                 if (alert) {
                     //darktide
-                    e.setAmount(e.getAmount() * (1 - cap.getPosturePercentage()));
+                    e.setNewDamage(e.getNewDamage() * (1 - cap.getPosturePercentage()));
 //                    if (nonMeleeDamage && (cap.getPosture() > 0)) {
-//                        //cap.recordDamage(cap.consumePosture(e.getAmount()));//I think this is double dipping posture for projectiles?
-//                        float amnt = e.getAmount();
+//                        //cap.recordDamage(cap.consumePosture(e.getNewDamage()));//I think this is double dipping posture for projectiles?
+//                        float amnt = e.getNewDamage();
 //                        //reduced by darktide again, the reduced portion becomes internal
 //                        cap.recordDamage(amnt * cap.getPosturePercentage());
-//                        e.setAmount(amnt * (1 - cap.getPosturePercentage()));
+//                        e.setNewDamage(amnt * (1 - cap.getPosturePercentage()));
 //                    }
                 }
             }
             //if the damage made it all the way here, congratulations! It hurts the entity.
-            //e.setCanceled(true);
+            //e.setNewDamage(0);
         }
         //stuff used to exist here, moved to footwork
         if (GeneralConfig.debug && !uke.level().isClientSide) {
-            WarDance.LOGGER.debug("internal damage and darktide have been resolved, damage is now " + e.getAmount());
+            WarDance.LOGGER.debug("internal damage and darktide have been resolved, damage is now " + e.getNewDamage());
         }
 
         if (DamageUtils.isPhysicalAttack(ds)) {
             if (cap.isStunned()) {
                 //this should never make it here, but just to be safe
-                if (cap.isKnockdown()) e.setCanceled(true);
-                else e.setAmount(e.getAmount() * CombatConfig.stunDamage);
+                if (cap.isKnockdown()) e.setNewDamage(0);
+                else e.setNewDamage(e.getNewDamage() * CombatConfig.stunDamage);
             } else {
                 //multiply damage by normal config amount
-                e.setAmount(e.getAmount() * CombatConfig.normalDamage);
+                e.setNewDamage(e.getNewDamage() * CombatConfig.normalDamage);
             }
         }
         if (GeneralConfig.debug && !uke.level().isClientSide) {
-            WarDance.LOGGER.debug("config has been resolved, damage is now " + e.getAmount());
+            WarDance.LOGGER.debug("config has been resolved, damage is now " + e.getNewDamage());
         }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void tanky(LivingDamageEvent e) {
+    public static void tanky(LivingDamageEvent.Pre e) {
         if (GeneralConfig.debug && !e.getEntity().level().isClientSide)
-            WarDance.LOGGER.debug("damage from " + e.getSource() + " recalculated to " + e.getAmount());
+            WarDance.LOGGER.debug("damage from " + e.getSource() + " recalculated to " + e.getNewDamage());
         final LivingEntity uke = e.getEntity();
         CombatData.getCap(uke).tickProc("hurt");
         //no food!
@@ -825,20 +826,20 @@ public class CombatHandler {
 //        if (CombatData.getCap(uke).getStunTime() == 0 && CombatUtils.isPhysicalAttack(e.getSource())) {
 //            if (e.getSource().getEntity() instanceof LivingEntity && StealthUtils.INSTANCE.getAwareness((LivingEntity) e.getSource().getEntity(), uke) == StealthUtils.Awareness.UNAWARE)
 //                return;
-//            float amount = e.getAmount();
+//            float amount = e.getNewDamage();
 //            //absorption
-//            amount -= GeneralUtils.getAttributeValueSafe(uke, WarAttributes.ABSORPTION.get());
-//            e.setAmount(Math.max(0, amount));
+//            amount -= GeneralUtils.getAttributeValueSafe(uke, WarAttributes.ABSORPTION);
+//            e.setNewDamage(Math.max(0, amount));
 //        }
-        if (e.getAmount() < 0) e.setCanceled(true);
+        if (e.getNewDamage() < 0) e.setNewDamage(0);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void udedlol(LivingDamageEvent e) {
-        if (GeneralConfig.debug && !e.isCanceled() && !e.getEntity().level().isClientSide)
-            WarDance.LOGGER.debug("damage from " + e.getSource() + " finalized on " + e.getEntity().getName() + " with amount " + e.getAmount());
-        if (!Float.isFinite(e.getAmount()))//what
-            e.setAmount(0);
+    public static void udedlol(LivingDamageEvent.Pre e) {
+        if (GeneralConfig.debug && !e.getEntity().level().isClientSide)
+            WarDance.LOGGER.debug("damage from " + e.getSource() + " finalized on " + e.getEntity().getName() + " with amount " + e.getNewDamage());
+        if (!Float.isFinite(e.getNewDamage()))//what
+            e.setNewDamage(0);
         final ICombatCapability cap = CombatData.getCap(e.getEntity());
 
         //finalize knockdown, ugly fix to prevent the knocking hit from being skipped
@@ -848,16 +849,16 @@ public class CombatHandler {
         }
         if (cap.isStunned()) {
             if (cap.getRecordedDamage() > 0) {
-                e.setAmount(e.getAmount() + cap.getRecordedDamage());
+                e.setNewDamage(e.getNewDamage() + cap.getRecordedDamage());
                 cap.stopRecording(null);
             }
-            ExposeAttackEvent eae = new ExposeAttackEvent(e.getSource().getEntity(), e.getSource(), e.getEntity(), e.getAmount());
-            MinecraftForge.EVENT_BUS.post(eae);
-            e.setAmount(eae.getAmount());
+            ExposeAttackEvent eae = new ExposeAttackEvent(e.getSource().getEntity(), e.getSource(), e.getEntity(), e.getNewDamage());
+            NeoForge.EVENT_BUS.post(eae);
+            e.setNewDamage(eae.getAmount());
             MobilityUtils.knockBack(e.getEntity(), e.getSource().getEntity(), 0.7f, true, true);
         } else if (!cap.isStunned()) {
             if (cap.alreadyProc("deathDenied")) {
-                e.setAmount(Math.min(e.getAmount(), e.getEntity().getHealth() - 1));
+                e.setNewDamage(Math.min(e.getNewDamage(), e.getEntity().getHealth() - 1));
             }
         }
     }

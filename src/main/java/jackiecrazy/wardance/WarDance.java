@@ -1,16 +1,21 @@
 package jackiecrazy.wardance;
 
+import jackiecrazy.footwork.capability.resources.CombatData;
+import jackiecrazy.footwork.capability.stylish.StylishData;
 import jackiecrazy.footwork.client.render.ItemEntityRenderer;
 import jackiecrazy.footwork.move.motionframe.HitEffects;
+import jackiecrazy.wardance.advancement.WarAdvancements;
 import jackiecrazy.wardance.api.WarAttributes;
 import jackiecrazy.wardance.capability.aerial.AerialModeData;
-import jackiecrazy.wardance.capability.aerial.IAerialMode;
-import jackiecrazy.wardance.capability.charging.IChargingSpeed;
-import jackiecrazy.wardance.capability.flyingweapon.IFlyingWeapon;
-import jackiecrazy.wardance.capability.permission.IPermission;
+import jackiecrazy.wardance.capability.charging.ChargingData;
+import jackiecrazy.wardance.capability.flyingweapon.FlyingWeaponData;
+import jackiecrazy.wardance.capability.permission.PermissionData;
 import jackiecrazy.wardance.capability.quiver.QuiverData;
-import jackiecrazy.wardance.capability.skill.ISkillCapability;
-import jackiecrazy.wardance.capability.status.IMark;
+import jackiecrazy.wardance.capability.resources.CombatDataOverride;
+import jackiecrazy.wardance.capability.skill.CasterData;
+import jackiecrazy.wardance.capability.status.Marks;
+import jackiecrazy.wardance.capability.stylish.StyleDataOverride;
+import jackiecrazy.wardance.client.WarCustomItemRender;
 import jackiecrazy.wardance.client.hud.*;
 import jackiecrazy.wardance.client.render.CoinEntityRenderer;
 import jackiecrazy.wardance.client.render.GrappleRenderer;
@@ -26,110 +31,124 @@ import jackiecrazy.wardance.config.*;
 import jackiecrazy.wardance.config.weapon.BCBackupProvider;
 import jackiecrazy.wardance.config.weapon.TwohandingStats;
 import jackiecrazy.wardance.config.weapon.WeaponStats;
-import jackiecrazy.wardance.registries.*;
 import jackiecrazy.wardance.loot.ScrollLootModifier;
 import jackiecrazy.wardance.move.actions.WarActionsRegistry;
 import jackiecrazy.wardance.move.conditions.WarConditionsRegistry;
 import jackiecrazy.wardance.networking.CombatChannel;
-import jackiecrazy.wardance.networking.combat.*;
-import jackiecrazy.wardance.networking.meta.*;
-import jackiecrazy.wardance.networking.movement.*;
-import jackiecrazy.wardance.networking.skill.EvokeSkillPacket;
-import jackiecrazy.wardance.networking.skill.SelectSkillPacket;
-import jackiecrazy.wardance.networking.skill.UpdateMarkPacket;
-import jackiecrazy.wardance.networking.skill.UpdateSkillSelectionPacket;
-import jackiecrazy.wardance.networking.sync.*;
-import net.minecraft.client.gui.screens.MenuScreens;
+import jackiecrazy.wardance.registries.*;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.commands.synchronization.ArgumentTypeInfo;
 import net.minecraft.commands.synchronization.ArgumentTypeInfos;
 import net.minecraft.commands.synchronization.SingletonArgumentInfo;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
-import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
-import net.minecraftforge.event.AddReloadListenerEvent;
-import net.minecraftforge.event.RegisterCommandsEvent;
-import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
-import net.minecraftforge.event.entity.EntityAttributeModificationEvent;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModLoadingContext;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.config.ModConfig;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent;
-import net.minecraftforge.fml.event.lifecycle.InterModProcessEvent;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import net.minecraftforge.fml.loading.FMLPaths;
-import net.minecraftforge.registries.*;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.fml.event.lifecycle.InterModEnqueueEvent;
+import net.neoforged.fml.event.lifecycle.InterModProcessEvent;
+import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.util.List;
 import java.util.Random;
 
-// The value here should match an entry in the META-INF/mods.toml file
-@Mod("wardance")
+@Mod(WarDance.MODID)
 public class WarDance {
     public static final String MODID = "wardance";
     public static final Random rand = new Random();
     public static final Logger LOGGER = LogManager.getLogger();
+
+    public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
+            DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, MODID);
+
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
-    public static final RegistryObject<CreativeModeTab> WARTAB = TABS.register("scrolls", () -> CreativeModeTab.builder().icon(() -> new ItemStack(WarItems.SCROLL.get())).title(Component.translatable("itemGroup.wardance.scrolls")).build());
-    private static final DeferredRegister<ArgumentTypeInfo<?, ?>> COMMAND_ARGUMENT_TYPES = DeferredRegister.create(ForgeRegistries.COMMAND_ARGUMENT_TYPES, "forge");
-    private static final RegistryObject<SingletonArgumentInfo<SkillArgument>> WARDANCE_COMMAND_SKI_ARGUMENT_TYPE = COMMAND_ARGUMENT_TYPES.register("war_skills", () -> ArgumentTypeInfos.registerByClass(SkillArgument.class, SingletonArgumentInfo.contextFree(SkillArgument::skill)));
-    private static final RegistryObject<SingletonArgumentInfo<CategoryArgument>> WARDANCE_COMMAND_CAT_ARGUMENT_TYPE = COMMAND_ARGUMENT_TYPES.register("war_categories", () -> ArgumentTypeInfos.registerByClass(CategoryArgument.class, SingletonArgumentInfo.contextFree(CategoryArgument::color)));
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> WARTAB = TABS.register("scrolls", () -> CreativeModeTab.builder().icon(() -> new ItemStack(WarItems.SCROLL.get())).title(Component.translatable("itemGroup.wardance.scrolls")).build());
+    private static final DeferredRegister<ArgumentTypeInfo<?, ?>> COMMAND_ARGUMENT_TYPES = DeferredRegister.create(Registries.COMMAND_ARGUMENT_TYPE, MODID);
+    private static final DeferredHolder<ArgumentTypeInfo<?, ?>, SingletonArgumentInfo<SkillArgument>> WARDANCE_COMMAND_SKI_ARGUMENT_TYPE = COMMAND_ARGUMENT_TYPES.register("war_skills", () -> ArgumentTypeInfos.registerByClass(SkillArgument.class, SingletonArgumentInfo.contextFree(SkillArgument::skill)));
+    private static final DeferredHolder<ArgumentTypeInfo<?, ?>, SingletonArgumentInfo<CategoryArgument>> WARDANCE_COMMAND_CAT_ARGUMENT_TYPE = COMMAND_ARGUMENT_TYPES.register("war_categories", () -> ArgumentTypeInfos.registerByClass(CategoryArgument.class, SingletonArgumentInfo.contextFree(CategoryArgument::color)));
     public static int lastReport = 0;
 
-    public WarDance() {
+    public WarDance(IEventBus bus, ModContainer modContainer) {
         //register extra hit effects
         HitEffects.HitEffectRegistry.register((effect, hitter, target, hand, stack) -> {
-            // read the stall value however you exposed it
-            int stall = effect.getStall();
-            if (stall!=0) {
+            int stall = 0;
+            try {
+                java.lang.reflect.Field f = HitEffects.class.getDeclaredField("stall");
+                f.setAccessible(true);
+                stall = f.getInt(effect);
+            } catch (Exception ignored) {
+            }
+            if (stall != 0) {
                 AerialModeData.getCap(target).setStallFrames(stall);
             }
         });
 
-        // Register the setup method for modloading
-        FMLJavaModLoadingContext.get().getModEventBus().addListener(this::setup);
-        FMLJavaModLoadingContext.get().getModEventBus().addListener(this::caps);
-        // Register the enqueueIMC method for modloading
-        FMLJavaModLoadingContext.get().getModEventBus().addListener(this::enqueueIMC);
-        // Register the processIMC method for modloading
-        FMLJavaModLoadingContext.get().getModEventBus().addListener(this::processIMC);
-        // Register the doClientStuff method for modloading
-        FMLJavaModLoadingContext.get().getModEventBus().addListener(this::doClientStuff);
-        FMLJavaModLoadingContext.get().getModEventBus().addListener(this::gui);
-        FMLJavaModLoadingContext.get().getModEventBus().addListener(this::register);
-        FMLJavaModLoadingContext.get().getModEventBus().addListener(this::attribute);
-        FMLJavaModLoadingContext.get().getModEventBus().addListener(this::onEntityAttributeCreation);
+        bus.addListener(this::setup);
+        bus.addListener(this::caps);
+        bus.addListener(CombatChannel::register);
+        bus.addListener(this::enqueueIMC);
+        bus.addListener(this::processIMC);
+        bus.addListener(this::doClientStuff);
+        bus.addListener(this::gui);
+        bus.addListener(this::registerMenuScreens);
+        bus.addListener(this::registerClientExtensions);
+        bus.addListener(this::attribute);
+        bus.addListener(this::onEntityAttributeCreation);
 
-        // Register ourselves for server and other game events we are interested in
-        MinecraftForge.EVENT_BUS.register(this);
+        NeoForge.EVENT_BUS.register(this);
         FMLPaths.getOrCreateGameRelativePath(FMLPaths.CONFIGDIR.get().resolve(MODID));
-        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, GeneralConfig.CONFIG_SPEC, MODID + "/general.toml");
-        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, StealthConfig.CONFIG_SPEC, MODID + "/stealth.toml");
-        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, CombatConfig.CONFIG_SPEC, MODID + "/combat.toml");
-        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, LootConfig.CONFIG_SPEC, MODID + "/loot.toml");
-        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, SkillConfig.CONFIG_SPEC, MODID + "/skill.toml");
-        //ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, ItemConfig.CONFIG_SPEC, MODID + "/items.toml");
-        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, ResourceConfig.CONFIG_SPEC, MODID + "/resources.toml");
-        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, ClientConfig.CONFIG_SPEC, MODID + "/client.toml");
-        IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+        modContainer.registerConfig(ModConfig.Type.COMMON, GeneralConfig.CONFIG_SPEC, MODID + "/general.toml");
+        modContainer.registerConfig(ModConfig.Type.COMMON, StealthConfig.CONFIG_SPEC, MODID + "/stealth.toml");
+        modContainer.registerConfig(ModConfig.Type.COMMON, CombatConfig.CONFIG_SPEC, MODID + "/combat.toml");
+        modContainer.registerConfig(ModConfig.Type.COMMON, LootConfig.CONFIG_SPEC, MODID + "/loot.toml");
+        modContainer.registerConfig(ModConfig.Type.COMMON, SkillConfig.CONFIG_SPEC, MODID + "/skill.toml");
+        modContainer.registerConfig(ModConfig.Type.COMMON, ResourceConfig.CONFIG_SPEC, MODID + "/resources.toml");
+        modContainer.registerConfig(ModConfig.Type.CLIENT, ClientConfig.CONFIG_SPEC, MODID + "/client.toml");
+
+        // Ensure all attachment holders are statically initialized before registering ATTACHMENTS
+        CombatDataOverride.ATTACHMENT.getId();
+        StyleDataOverride.ATTACHMENT.getId();
+        AerialModeData.ATTACHMENT.getId();
+        ChargingData.ATTACHMENT.getId();
+        FlyingWeaponData.ATTACHMENT.getId();
+        PermissionData.ATTACHMENT.getId();
+        QuiverData.ATTACHMENT.getId();
+        CasterData.ATTACHMENT.getId();
+        Marks.ATTACHMENT.getId();
+        ATTACHMENTS.register(bus);
+
         WarSerializers.DEF_REG.register(bus);
         WarAttributes.ATTRIBUTES.register(bus);
-        WarSkills.SUPPLIER = WarSkills.SKILLS.makeRegistry(RegistryBuilder::new);
         WarSkills.SKILLS.register(bus);
         WarEntities.ENTITIES.register(bus);
         WarItems.ITEMS.register(bus);
@@ -137,61 +156,17 @@ public class WarDance {
         WarActionsRegistry.ACTIONS.register(bus);
         WarConditionsRegistry.CONDITIONS.register(bus);
         WarSounds.SOUND_EVENTS.register(bus);
+        WarAdvancements.TRIGGERS.register(bus);
+        ScrollLootModifier.LOOT_MODIFIERS.register(bus);
         TABS.register(bus);
         COMMAND_ARGUMENT_TYPES.register(bus);
-        MinecraftForge.EVENT_BUS.addListener(this::commands);
+        NeoForge.EVENT_BUS.addListener(this::commands);
     }
 
     private void setup(final FMLCommonSetupEvent event) {
-        // some preinit code
-        //packets
-        int index = 0;
-        CombatChannel.INSTANCE.registerMessage(index++, UpdateClientResourcePacket.class, new UpdateClientResourcePacket.Encoder(), new UpdateClientResourcePacket.Decoder(), new UpdateClientResourcePacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, UpdateClientStylePacket.class, new UpdateClientStylePacket.Encoder(), new UpdateClientStylePacket.Decoder(), new UpdateClientStylePacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, UpdateMarkPacket.class, new UpdateMarkPacket.Encoder(), new UpdateMarkPacket.Decoder(), new UpdateMarkPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, UpdateAttackCooldownPacket.class, new UpdateAttackCooldownPacket.Encoder(), new UpdateAttackCooldownPacket.Decoder(), new UpdateAttackCooldownPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, DodgePacket.class, new DodgePacket.Encoder(), new DodgePacket.Decoder(), new DodgePacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, RequestUpdatePacket.class, new RequestUpdatePacket.Encoder(), new RequestUpdatePacket.Decoder(), new RequestUpdatePacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, CombatModePacket.class, new CombatModePacket.Encoder(), new CombatModePacket.Decoder(), new CombatModePacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, RequestSweepPacket.class, new RequestSweepPacket.Encoder(), new RequestSweepPacket.Decoder(), new RequestSweepPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, HeavyPacket.class, new HeavyPacket.Encoder(), new HeavyPacket.Decoder(), new HeavyPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, UpdateWeaponRenderPacket.class, new UpdateWeaponRenderPacket.Encoder(), new UpdateWeaponRenderPacket.Decoder(), new UpdateWeaponRenderPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, RequestAttackPacket.class, new RequestAttackPacket.Encoder(), new RequestAttackPacket.Decoder(), new RequestAttackPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, SelectSkillPacket.class, new SelectSkillPacket.Encoder(), new SelectSkillPacket.Decoder(), new SelectSkillPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, EvokeSkillPacket.class, new EvokeSkillPacket.Encoder(), new EvokeSkillPacket.Decoder(), new EvokeSkillPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, UpdateSkillSelectionPacket.class, new UpdateSkillSelectionPacket.Encoder(), new UpdateSkillSelectionPacket.Decoder(), new UpdateSkillSelectionPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, SyncSkillPacket.class, new SyncSkillPacket.Encoder(), new SyncSkillPacket.Decoder(), new SyncSkillPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, UpdateTargetPacket.class, new UpdateTargetPacket.Encoder(), new UpdateTargetPacket.Decoder(), new UpdateTargetPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, SyncItemDataPacket.class, new SyncItemDataPacket.Encoder(), new SyncItemDataPacket.Decoder(), new SyncItemDataPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, SyncTagDataPacket.class, new SyncTagDataPacket.Encoder(), new SyncTagDataPacket.Decoder(), new SyncTagDataPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, UpdateClientPermissionPacket.class, new UpdateClientPermissionPacket.Encoder(), new UpdateClientPermissionPacket.Decoder(), new UpdateClientPermissionPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, LearnScrollPacket.class, new LearnScrollPacket.Encoder(), new LearnScrollPacket.Decoder(), new LearnScrollPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, OpenScrollScreenPacket.class, new OpenScrollScreenPacket.Encoder(), new OpenScrollScreenPacket.Decoder(), new OpenScrollScreenPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, OpenManualScreenPacket.class, new OpenManualScreenPacket.Encoder(), new OpenManualScreenPacket.Decoder(), new OpenManualScreenPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, ManualizePacket.class, new ManualizePacket.Encoder(), new ManualizePacket.Decoder(), new ManualizePacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, LearnManualPacket.class, new LearnManualPacket.Encoder(), new LearnManualPacket.Decoder(), new LearnManualPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, TwoHandItemDataPacket.class, new TwoHandItemDataPacket.Encoder(), new TwoHandItemDataPacket.Decoder(), new TwoHandItemDataPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, TwoHandTagDataPacket.class, new TwoHandTagDataPacket.Encoder(), new TwoHandTagDataPacket.Decoder(), new TwoHandTagDataPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, ThrowPacket.class, new ThrowPacket.Encoder(), new ThrowPacket.Decoder(), new ThrowPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, GrapplePacket.class, new GrapplePacket.Encoder(), new GrapplePacket.Decoder(), new GrapplePacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, UnhookPacket.class, new UnhookPacket.Encoder(), new UnhookPacket.Decoder(), new UnhookPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, UpdateWeaponFramePacket.class, new UpdateWeaponFramePacket.Encoder(), new UpdateWeaponFramePacket.Decoder(), new UpdateWeaponFramePacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, KickPacket.class, new KickPacket.Encoder(), new KickPacket.Decoder(), new KickPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, SyncQuiverPacket.class, new SyncQuiverPacket.Encoder(), new SyncQuiverPacket.Decoder(), new SyncQuiverPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, SwapAttackPacket.class, new SwapAttackPacket.Encoder(), new SwapAttackPacket.Decoder(), new SwapAttackPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, UpdateWallPacket.class, new UpdateWallPacket.Encoder(), new UpdateWallPacket.Decoder(), new UpdateWallPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, ResetAirJumpPacket.class, new ResetAirJumpPacket.Encoder(), new ResetAirJumpPacket.Decoder(), new ResetAirJumpPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, UpdateAerialGravityPacket.class, new UpdateAerialGravityPacket.Encoder(), new UpdateAerialGravityPacket.Decoder(), new UpdateAerialGravityPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, UpdateAerialStallPacket.class, new UpdateAerialStallPacket.Encoder(), new UpdateAerialStallPacket.Decoder(), new UpdateAerialStallPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, AerialModePacket.class, new AerialModePacket.Encoder(), new AerialModePacket.Decoder(), new AerialModePacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, UpdateFlyingWeaponPacket.class, new UpdateFlyingWeaponPacket.Encoder(), new UpdateFlyingWeaponPacket.Decoder(), new UpdateFlyingWeaponPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, OpenQuiverScreenPacket.class, new OpenQuiverScreenPacket.Encoder(), new OpenQuiverScreenPacket.Decoder(), new OpenQuiverScreenPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, OpenStudyScreenPacket.class, new OpenStudyScreenPacket.Encoder(), new OpenStudyScreenPacket.Decoder(), new OpenStudyScreenPacket.Handler());
-        CombatChannel.INSTANCE.registerMessage(index++, UpdateChargingPacket.class, new UpdateChargingPacket.Encoder(), new UpdateChargingPacket.Decoder(), new UpdateChargingPacket.Handler());
     }
 
     private void doClientStuff(final FMLClientSetupEvent event) {
-        // do something that can only be done on the client
         ClientConfig.bake();
         EntityRenderers.register(WarEntities.WEAPON.get(), ItemEntityRenderer::new);
         EntityRenderers.register(WarEntities.GRAPPLE.get(), GrappleRenderer::new);
@@ -206,25 +181,34 @@ public class WarDance {
         EntityRenderers.register(WarEntities.EXCALIBUR.get(), ItemEntityRenderer::new);
         EntityRenderers.register(WarEntities.ECHO.get(), ItemEntityRenderer::new);
         EntityRenderers.register(WarEntities.COIN.get(), CoinEntityRenderer::new);
-        event.enqueueWork(() -> {
-            MenuScreens.register(WarContainers.QUIVER_MENU.get(), QuiverScreen::new);
-            MenuScreens.register(WarContainers.WEEB_MENU.get(), StudyTheBladeScreen::new);
-        });
+    }
+
+    private void registerMenuScreens(final RegisterMenuScreensEvent event) {
+        event.register(WarContainers.QUIVER_MENU.get(), QuiverScreen::new);
+        event.register(WarContainers.WEEB_MENU.get(), StudyTheBladeScreen::new);
+    }
+
+    private void registerClientExtensions(final RegisterClientExtensionsEvent event) {
+        event.registerItem(new IClientItemExtensions() {
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                return WarCustomItemRender.INSTANCE;
+            }
+        }, WarItems.DUMMY.get());
     }
 
     private void attribute(EntityAttributeModificationEvent e) {
-        List<RegistryObject<Attribute>> forEveryone = List.of(WarAttributes.MAX_POSTURE, WarAttributes.COMPOSURE, WarAttributes.KNOCK_TIME);
+        List<DeferredHolder<Attribute, Attribute>> forEveryone = List.of(WarAttributes.MAX_POSTURE, WarAttributes.COMPOSURE, WarAttributes.KNOCK_TIME);
         for (EntityType<? extends LivingEntity> type : e.getTypes()) {
-            for (RegistryObject<Attribute> a : WarAttributes.ATTRIBUTES.getEntries())
-                e.add(type, a.get());
+            for (DeferredHolder<Attribute, ? extends Attribute> a : WarAttributes.ATTRIBUTES.getEntries())
+                e.add(type, a);
         }
-        for (RegistryObject<Attribute> a : WarAttributes.ATTRIBUTES.getEntries())
+        for (DeferredHolder<Attribute, ? extends Attribute> a : WarAttributes.ATTRIBUTES.getEntries())
             if (!forEveryone.contains(a))
-                e.add(EntityType.PLAYER, a.get());
+                e.add(EntityType.PLAYER, a);
     }
 
     private void onEntityAttributeCreation(EntityAttributeCreationEvent event) {
-        //event.put(WarEntities.COIN.get(), JackpotCoin.createAttributes().build());
     }
 
     @SubscribeEvent
@@ -235,42 +219,39 @@ public class WarDance {
         MobSpecs.register(event);
     }
 
-    public void register(RegisterEvent e) {
-        if (e.getForgeRegistry() == (Object) ForgeRegistries.GLOBAL_LOOT_MODIFIER_SERIALIZERS.get()) {
-            e.getForgeRegistry().register("scrolls", ScrollLootModifier.CODEC);
-        }
-    }
-
-    private void gui(final RegisterGuiOverlaysEvent event) {
-        event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "offhandcd", new OffhandCooldownDisplay());
-        event.registerAboveAll("pwdresources", new ResourceDisplay());
-        event.registerAboveAll("pwdskills", new SkillCoolDisplay());
-        event.registerAboveAll("pwdmarks", new MarkDisplay());
-        event.registerAboveAll("pwdthrowingquiver", new QuiverDisplay());
-        event.registerAboveAll("pwdeath", new DeathDoorDisplay());
+    private void gui(final RegisterGuiLayersEvent event) {
+        event.registerAbove(VanillaGuiLayers.HOTBAR, ResourceLocation.fromNamespaceAndPath(MODID, "offhandcd"), new OffhandCooldownDisplay());
+        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "pwdresources"), new ResourceDisplay());
+        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "pwdskills"), new SkillCoolDisplay());
+        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "pwdmarks"), new MarkDisplay());
+        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "pwdthrowingquiver"), new QuiverDisplay());
+        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "pwdeath"), new DeathDoorDisplay());
     }
 
     private void caps(final RegisterCapabilitiesEvent event) {
-        event.register(IMark.class);
-        event.register(ISkillCapability.class);
-        event.register(IPermission.class);
-        event.register(IAerialMode.class);
-        event.register(IChargingSpeed.class);
-        event.register(IFlyingWeapon.class);
-        event.register(QuiverData.class);
+        for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
+            event.registerEntity(CombatData.CAP, type, (entity, ctx) -> {
+                if (entity instanceof LivingEntity) {
+                    return entity.getData(CombatDataOverride.ATTACHMENT);
+                }
+                return null;
+            });
+            event.registerEntity(StylishData.CAP, type, (entity, ctx) -> {
+                if (entity instanceof LivingEntity) {
+                    return entity.getData(StyleDataOverride.ATTACHMENT);
+                }
+                return null;
+            });
+        }
     }
 
     private void enqueueIMC(final InterModEnqueueEvent event) {
-        // some example code to dispatch IMC to another mod
-        //InterModComms.sendTo("examplemod", "helloworld", () -> { LOGGER.info("Hello world from the MDK"); return "Hello world";});
     }
 
     private void processIMC(final InterModProcessEvent event) {
-        // some example code to receive and process InterModComms from other mods
         WarCompat.checkCompatStatus();
-        if (WarCompat.elenaiDodge) MinecraftForge.EVENT_BUS.register(ElenaiCompat.class);
-        ForgeRegistries.ENTITY_TYPES.getEntries().stream().filter(ent -> ent.getValue().getCategory() != MobCategory.MISC).forEach(a -> System.out.println(a.getKey().location()));
-
+        if (WarCompat.elenaiDodge) NeoForge.EVENT_BUS.register(ElenaiCompat.class);
+        BuiltInRegistries.ENTITY_TYPE.entrySet().stream().filter(ent -> ent.getValue().getCategory() != MobCategory.MISC).forEach(a -> System.out.println(a.getKey().location()));
     }
 
     private void commands(final RegisterCommandsEvent event) {

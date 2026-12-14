@@ -1,4 +1,13 @@
 package jackiecrazy.wardance.networking.combat;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+
+import jackiecrazy.wardance.WarDance;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.handling.IPayloadHandler;
 
 import jackiecrazy.footwork.capability.resources.CombatData;
 import jackiecrazy.footwork.utils.GeneralUtils;
@@ -8,14 +17,22 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.common.ForgeMod;
-import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-public class RequestAttackPacket {
+public class RequestAttackPacket implements CustomPacketPayload {
+    public static final Type<RequestAttackPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "request_attack_packet"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, RequestAttackPacket> STREAM_CODEC = StreamCodec.of(
+            (buf, pkt) -> new Encoder().accept(pkt, buf),
+            buf -> new Decoder().apply(buf)
+    );
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
     boolean main;
     int id;
 
@@ -47,16 +64,16 @@ public class RequestAttackPacket {
         }
     }
 
-    public static class Handler implements BiConsumer<RequestAttackPacket, Supplier<NetworkEvent.Context>> {
+    public static class Handler implements IPayloadHandler<RequestAttackPacket> {
 
         @Override
-        public void accept(RequestAttackPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
-            contextSupplier.get().enqueueWork(() -> {
-                ServerPlayer sender = contextSupplier.get().getSender();
+        public void handle(RequestAttackPacket packet, IPayloadContext contextSupplier) {
+            contextSupplier.enqueueWork(() -> {
+                ServerPlayer sender = (ServerPlayer) contextSupplier.player();
                 if (sender != null) {
                     Entity e = sender.level().getEntity(packet.id);
                     if (e != null && (GeneralConfig.dual || packet.main)) {
-                        final double reach = GeneralUtils.getAttributeValueSafe(sender, ForgeMod.ENTITY_REACH.get());
+                        final double reach = GeneralUtils.getAttributeValueSafe(sender, Attributes.ENTITY_INTERACTION_RANGE);
                         if (GeneralUtils.getDistSqCompensated(sender, e) < reach * reach) {
                             if (!packet.main) {
                                 if (CombatData.getCap(sender).getHandBind(InteractionHand.OFF_HAND) > 0)//no go
@@ -78,7 +95,6 @@ public class RequestAttackPacket {
                     }
                 }
             });
-            contextSupplier.get().setPacketHandled(true);
         }
     }
 }

@@ -6,8 +6,8 @@ import jackiecrazy.wardance.skill.SkillArchetypes;
 import jackiecrazy.wardance.skill.SkillArchetype;
 import jackiecrazy.wardance.skill.SkillData;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -33,7 +33,7 @@ public abstract class IronGuard extends Skill {
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, @Nullable LivingEntity target) {
-        if (procPoint instanceof ConsumePostureEvent d && procPoint.getPhase() == EventPriority.HIGHEST && state!=STATE.COOLING && d.getPostureConsumption()>0 && d.getEntity() == caster) {
+        if (procPoint instanceof ConsumePostureEvent d && Skill.getPhase(procPoint) == EventPriority.HIGHEST && state!=STATE.COOLING && d.getPostureConsumption()>0 && d.getEntity() == caster) {
             if(!caster.level().isClientSide())
             parry(caster, d, stats, target, state);
         }

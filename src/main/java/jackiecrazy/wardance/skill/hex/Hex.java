@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.skill.hex;
+import net.neoforged.neoforge.common.util.TriState;
 
 import jackiecrazy.footwork.api.CombatDamageSource;
 import jackiecrazy.footwork.api.FootworkDamageArchetype;
@@ -23,20 +24,20 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.living.LivingHealEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.HashSet;
 import java.util.UUID;
 
-@Mod.EventBusSubscriber(modid = WarDance.MODID)
+@EventBusSubscriber(modid = WarDance.MODID)
 public class Hex extends Skill {
     static final UUID HEX = UUID.fromString("67fe7ef6-a398-4c62-9bb1-42edaa80e7b1");
     private final HashSet<String> tag = makeTag("melee", "noDamage", "boundCast", ProcPoints.afflict_tick, ProcPoints.change_parry_result, ProcPoints.recharge_time, "normalAttack", "chant", "countdown");
@@ -58,7 +59,7 @@ public class Hex extends Skill {
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void echoes(LivingHurtEvent e) {
+    public static void echoes(LivingDamageEvent.Pre e) {
         LivingEntity target = e.getEntity();
         Marks.getCap(target).getActiveMark(WarSkills.CURSE_OF_ECHOES.get()).ifPresent(a -> {
             if (a.getArbitraryFloat() <= 0 && DamageUtils.isMeleeAttack(e.getSource())) {
@@ -66,13 +67,13 @@ public class Hex extends Skill {
                 target.invulnerableTime = 0;
                 final LivingEntity caster = a.getCaster(target.level());
                 if (caster != null)
-                    target.hurt(new CombatDamageSource(caster).setDamageTyping(FootworkDamageArchetype.TRUE).setProxy(target).setProcSkillEffects(true).setSkillUsed(WarSkills.CURSE_OF_ECHOES.get()).bypassArmor().bypassMagic(), e.getAmount() * 0.4f);
+                    target.hurt(new CombatDamageSource(caster).setDamageTyping(FootworkDamageArchetype.TRUE).setProxy(target).setProcSkillEffects(true).setSkillUsed(WarSkills.CURSE_OF_ECHOES.get()).bypassArmor().bypassMagic(), e.getNewDamage() * 0.4f);
             }
         });
     }
 
     @SubscribeEvent
-    public static void blackmark(LivingDamageEvent e) {
+    public static void blackmark(LivingDamageEvent.Pre e) {
         if (!e.getEntity().isEffectiveAi()) return;
         LivingEntity target = e.getEntity();
         //black mark stealing health/posture/spirit
@@ -110,7 +111,7 @@ public class Hex extends Skill {
 //        LivingEntity target = (LivingEntity) e.getTarget();
 //        //crit explosion on petrified target
 //        StatusEffects.getCap(target).getActiveStatus(WarSkills.PETRIFY.get()).ifPresent((sd) -> {
-//            if (sd.isCondition() && (e.getResult() == Event.Result.ALLOW || (e.getResult() == Event.Result.DEFAULT && e.isVanillaCritical()))) {
+//            if (sd.isCondition() && (e.getResult() == TriState.TRUE || (e.getResult() == TriState.DEFAULT && e.isVanillaCritical()))) {
 //                FakeExplosion.explode(e.getEntity().world, e.getPlayer(), target.getPosX(), target.getPosY(), target.getPosZ(), target.getWidth() * target.getHeight() * 3, new CombatDamageSource("explosion.player", e.getPlayer()).setArmorReductionPercentage(2).setDamageTyping(FootworkDamageArchetype.PHYSICAL).setProcSkillEffects(false).setProcNormalEffects(false).setProcAttackEffects(false).setExplosion(), target.getTotalArmorValue());
 //                StatusEffects.getCap(target).removeStatus(WarSkills.PETRIFY.get());
 //            }
@@ -120,7 +121,7 @@ public class Hex extends Skill {
 
     @Override
     public ResourceLocation icon() {
-        return new ResourceLocation("wardance:textures/skill/" + getRegistryName().getPath() + ".png");
+        return ResourceLocation.parse("wardance:textures/skill/" + getRegistryName().getPath() + ".png");
     }
 
     @Override
@@ -195,8 +196,8 @@ public class Hex extends Skill {
     public SkillData onMarked(LivingEntity caster, LivingEntity target, SkillData sd, @Nullable SkillData existing) {
         final AttributeInstance luck = target.getAttribute(Attributes.LUCK);
         if (luck != null && this == WarSkills.CURSE_OF_MISFORTUNE.get()) {
-            luck.removeModifier(HEX);
-            AttributeModifier am = new AttributeModifier(HEX, "hex", -2 - sd.getArbitraryFloat(), AttributeModifier.Operation.ADDITION);
+            luck.removeModifier(SkillUtils.uuidToId(HEX));
+            AttributeModifier am = new AttributeModifier(SkillUtils.uuidToId(HEX), -2 - sd.getArbitraryFloat(), AttributeModifier.Operation.ADD_VALUE);
             sd.setArbitraryFloat(0);
             luck.addTransientModifier(am);
         }
@@ -207,7 +208,7 @@ public class Hex extends Skill {
     public void onMarkEnd(LivingEntity caster, LivingEntity target, SkillData sd) {
         final AttributeInstance luck = target.getAttribute(Attributes.LUCK);
         if (luck != null) {
-            luck.removeModifier(HEX);
+            luck.removeModifier(SkillUtils.uuidToId(HEX));
         }
         super.onMarkEnd(caster, target, sd);
     }
@@ -253,7 +254,7 @@ public class Hex extends Skill {
         @Override
         public boolean markTick(LivingEntity caster, LivingEntity target, SkillData sd) {
             ItemStack milk = new ItemStack(Items.MILK_BUCKET);
-            if (target.tickCount % 5 == 0 && target.curePotionEffects(milk)) {
+            if (target.tickCount % 5 == 0 && target.removeEffectsCuredBy(net.neoforged.neoforge.common.EffectCures.MILK)) {
                 float size = 8, damage = 6+sd.getArbitraryFloat()*2;
                 FakeExplosion.explode(target.level(), caster, target.getX(), target.getY() + target.getBbHeight() * 1.1f, target.getZ(), size, new CombatDamageSource(caster).setExplosion().setDamageTyping(FootworkDamageArchetype.MAGICAL).setSkillUsed(this).setProxy(null), damage);
                 sd.setDuration(1f);

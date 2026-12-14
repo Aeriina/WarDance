@@ -1,15 +1,14 @@
 package jackiecrazy.wardance.event;
+import net.neoforged.bus.api.ICancellableEvent;
 
 import jackiecrazy.wardance.config.weapon.WeaponStats;
 import jackiecrazy.wardance.config.weapon.interactions.WeaponInteractions;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.eventbus.api.Cancelable;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
 
-@Cancelable
-public class PlayInteractionEvent extends LivingEvent {
+public class PlayInteractionEvent extends LivingEvent implements ICancellableEvent {
     protected final InteractionHand hand;
     protected final ItemStack stack;
     protected WeaponStats.AttackState state;
@@ -37,8 +36,7 @@ public class PlayInteractionEvent extends LivingEvent {
         return state;
     }
 
-    @Cancelable
-    public static class Pre extends PlayInteractionEvent {
+        public static class Pre extends PlayInteractionEvent {
         protected WeaponStats.AttackState state;
 
         public Pre(LivingEntity entity,

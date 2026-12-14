@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.skill.bursts;
+import net.neoforged.neoforge.common.util.TriState;
 
 import jackiecrazy.footwork.capability.resources.CombatData;
 import jackiecrazy.footwork.capability.stylish.StylishData;
@@ -29,9 +30,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.ForgeMod;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector4d;
 
@@ -51,8 +51,8 @@ public class Montante extends Skill {
     private static final MotionManager CIRCLE = new MotionManagers.DefinitionMM(new MotionGroup(c, EasingFunctionEnum.LINEAR, 11,
                                                                        new FrameEffects()
                                                                                .setEffects(FlyingWeaponEffect.WEAPON, FlyingWeaponEffect.TRAIL).setTrail_color(Color.GREEN).setHit(new HitInfo(1,1,1,false,false,1)).setRange(5)));
-    private static final AttributeModifier bad = new AttributeModifier(UUID.fromString("abe24c38-73e3-4551-9df4-e06e117600c1"), "flurry", -0.5, AttributeModifier.Operation.MULTIPLY_TOTAL);
-    private static final ResourceLocation rl = new ResourceLocation("wardance:textures/skill/montante.png");
+    private static final AttributeModifier bad = new AttributeModifier(SkillUtils.uuidToId(UUID.fromString("abe24c38-73e3-4551-9df4-e06e117600c1")), -0.5, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+    private static final ResourceLocation rl = ResourceLocation.parse("wardance:textures/skill/montante.png");
 
     @Override
     public CastStatus castingCheck(LivingEntity caster, SkillData sd) {
@@ -93,7 +93,7 @@ Flow: cooldown of all attack skills are halved, and any cooled attack skill is a
         }
         if (stats.getState() == STATE.ACTIVE && caster.tickCount % 10 == 0) {
             //spin to win!
-            double reach = caster.getAttributeValue(ForgeMod.ENTITY_REACH.get());
+            double reach = caster.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE);
             CombatUtils.setHandCooldown(caster, InteractionHand.MAIN_HAND, 1f, false);
             //CombatUtils.enhancedSweep(caster, null, InteractionHand.MAIN_HAND, SweepAttack.SWEEPTYPE.CIRCLE, reach, reach, 0, null);
             FlyingWeaponData.getCap(caster).scheduleAction(InteractionHand.MAIN_HAND, CIRCLE, false);
@@ -111,18 +111,18 @@ Flow: cooldown of all attack skills are halved, and any cooled attack skill is a
                        STATE state,
                        SkillData stats,
                        @Nullable LivingEntity target) {
-        if (state != STATE.ACTIVE || procPoint.getPhase() != EventPriority.HIGHEST) return;
+        if (state != STATE.ACTIVE || Skill.getPhase(procPoint) != EventPriority.HIGHEST) return;
         if (procPoint instanceof MeleePostureEvent.Parry lae && lae.getEntity() == caster) {
             lae.setPostureConsumption(0);
             if (target != null)
                 CombatData.getCap(lae.getAttacker()).consumePosture(caster, CombatUtils.getPostureAtk(caster, target, InteractionHand.MAIN_HAND, null, (float) caster.getAttributeValue(Attributes.ATTACK_DAMAGE), caster.getMainHandItem()));
-            lae.setResult(Event.Result.ALLOW);
+            lae.setResult(TriState.TRUE);
         }
         if (procPoint instanceof ProjectileDefendEvent.Parry lae && lae.getEntity() == caster) {
             lae.setPostureConsumption(0);
             if(lae.getProjectile().getOwner() instanceof LivingEntity le)
                 CombatData.getCap(le).consumePosture(caster, CombatUtils.getPostureAtk(caster, target, InteractionHand.MAIN_HAND, null, (float) caster.getAttributeValue(Attributes.ATTACK_DAMAGE), caster.getMainHandItem()));
-            lae.setResult(Event.Result.ALLOW);
+            lae.setResult(TriState.TRUE);
         }
         if (procPoint instanceof GainAdrenalineEvent gme) {
             gme.setQuantity(0);

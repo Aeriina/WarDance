@@ -1,4 +1,6 @@
 package jackiecrazy.wardance.skill.styles.five;
+import net.neoforged.neoforge.event.enchanting.EnchantedEntityLootEvent;
+import jackiecrazy.wardance.skill.Skill;
 
 import jackiecrazy.footwork.api.CombatDamageSource;
 import jackiecrazy.footwork.api.FootworkAttributes;
@@ -33,20 +35,21 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.entity.living.*;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.living.*;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
 import java.util.UUID;
 
-@Mod.EventBusSubscriber(modid = WarDance.MODID)
+@EventBusSubscriber(modid = WarDance.MODID)
 public class Sifu extends ColorRestrictionStyle {
-    public static final TagKey<EntityType<?>> EVIL = TagKey.create(Registries.ENTITY_TYPE, new ResourceLocation(WarDance.MODID, "great_evil"));
-    private static final AttributeModifier kbr = new AttributeModifier(UUID.fromString("abc24c38-73e3-4551-9df4-e06e117699c1"), "sifu target", 1, AttributeModifier.Operation.ADDITION);
+    public static final TagKey<EntityType<?>> EVIL = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "great_evil"));
+    private static final AttributeModifier kbr = new AttributeModifier(SkillUtils.uuidToId(UUID.fromString("abc24c38-73e3-4551-9df4-e06e117699c1")), 1, AttributeModifier.Operation.ADD_VALUE);
 
     public Sifu() {
         super(10, true, SkillColors.purple, SkillColors.gold);
@@ -98,7 +101,7 @@ public class Sifu extends ColorRestrictionStyle {
     public boolean markTick(LivingEntity caster, LivingEntity target, SkillData sd) {
         if (sd.isCondition() && target instanceof Mob && !CombatData.getCap(target).isStunned()) {
             if (caster != null) {
-                if (!target.hasEffect(FootworkEffects.FEAR.get()))
+                if (!target.hasEffect(FootworkEffects.FEAR))
                     EffectUtils.causeFear(target, caster, 100);
                 GoalCapabilityProvider.getCap(target).ifPresent((a) -> a.setFearSource(caster));
                 if (target.distanceToSqr(caster) > 256 || !GeneralUtils.isFacingEntity(caster, target, 180))
@@ -113,19 +116,19 @@ public class Sifu extends ColorRestrictionStyle {
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
         //no sweeping
-        if (procPoint instanceof BasicSweepEvent e && procPoint.getPhase() == EventPriority.HIGHEST && stats.getState() == STATE.COOLING) {
+        if (procPoint instanceof BasicSweepEvent e && Skill.getPhase(procPoint) == EventPriority.HIGHEST && stats.getState() == STATE.COOLING) {
             e.setCanceled(true);
         }
         //applies to you
-        if (procPoint instanceof LivingHurtEvent e && DamageUtils.isPhysicalAttack(e.getSource()) && e.getEntity() == caster && e.getPhase() == EventPriority.HIGHEST) {
+        if (procPoint instanceof LivingDamageEvent.Pre e && DamageUtils.isPhysicalAttack(e.getSource()) && e.getEntity() == caster && Skill.getPhase(e) == EventPriority.HIGHEST) {
             //ouch
-            if (caster.getAttributeValue(FootworkAttributes.STEALTH.get()) < 0)
-                e.setAmount(e.getAmount() * (float) (1 - (caster.getAttributeValue(FootworkAttributes.STEALTH.get()) * 0.05 * SkillUtils.getSkillEffectiveness(caster))));
+            if (caster.getAttributeValue(FootworkAttributes.STEALTH) < 0)
+                e.setNewDamage(e.getNewDamage() * (float) (1 - (caster.getAttributeValue(FootworkAttributes.STEALTH) * 0.05 * SkillUtils.getSkillEffectiveness(caster))));
         }
-        if (procPoint.getPhase() == EventPriority.LOWEST) {
+        if (Skill.getPhase(procPoint) == EventPriority.LOWEST) {
             //frugality
-            if (procPoint instanceof LootingLevelEvent e) {
-                e.setLootingLevel(0);
+            if (procPoint instanceof EnchantedEntityLootEvent e) {
+                e.setEnchantmentLevel(0);
             }
             //exp
             if (procPoint instanceof LivingExperienceDropEvent e) {
@@ -135,7 +138,7 @@ public class Sifu extends ColorRestrictionStyle {
         //great evils
         if (target == null || isGreatEvil(target)) return;
         //applies to eligible enemies
-        if (procPoint instanceof LivingAttackEvent lae && procPoint.getPhase() == EventPriority.HIGHEST && lae.getEntity() == target) {
+        if (procPoint instanceof LivingIncomingDamageEvent lae && Skill.getPhase(procPoint) == EventPriority.HIGHEST && lae.getEntity() == target) {
             if (CombatData.getCap(target).isStunned()) {
                 //cannot attack the weak
                 lae.setCanceled(true);
@@ -143,23 +146,23 @@ public class Sifu extends ColorRestrictionStyle {
             if (!isMarked(target) && cast(caster)) {
                 mark(caster, target, 4f, 0);
             }
-        } else if (procPoint instanceof LivingHurtEvent lae && procPoint.getPhase() == EventPriority.HIGHEST && lae.getEntity() == target) {
+        } else if (procPoint instanceof LivingDamageEvent.Pre lae && Skill.getPhase(procPoint) == EventPriority.HIGHEST && lae.getEntity() == target) {
             //less damage
             for (int ignore = 0; ignore < CasterData.getCap(caster).getEquippedColors().size(); ignore++) {
-                lae.setAmount(lae.getAmount() * 0.85f * SkillUtils.getSkillEffectiveness(caster));
+                lae.setNewDamage(lae.getNewDamage() * 0.85f * SkillUtils.getSkillEffectiveness(caster));
             }
             //%max health dealt immediately on expose
             if (CombatData.getCap(target).isStunned()) {
-                lae.setAmount(lae.getAmount() + target.getMaxHealth() * 0.07f * SkillUtils.getSkillEffectiveness(caster));
+                lae.setNewDamage(lae.getNewDamage() + target.getMaxHealth() * 0.07f * SkillUtils.getSkillEffectiveness(caster));
                 if (lae.getSource() instanceof CombatDamageSource cds)
                     cds.bypassArmor().bypassEnchantments().bypassMagic();
             }
-        } else if (procPoint instanceof StunEvent sce && procPoint.getPhase() == EventPriority.HIGHEST && sce.getEntity() != caster) {
+        } else if (procPoint instanceof StunEvent sce && Skill.getPhase(procPoint) == EventPriority.HIGHEST && sce.getEntity() != caster) {
             SkillUtils.removeAttribute(target, Attributes.KNOCKBACK_RESISTANCE, kbr);
             MobilityUtils.knockBack(target, caster, 1f, false, true);
             //upgrade to knockdown
             sce.setKnockdown(true);
-        } else if (procPoint instanceof LivingDeathEvent e && e.getPhase() == EventPriority.LOWEST && e.getEntity() != caster) {
+        } else if (procPoint instanceof LivingDeathEvent e && Skill.getPhase(e) == EventPriority.LOWEST && e.getEntity() != caster) {
             //run away!
             e.setCanceled(true);
             fakeDie(target, caster);
@@ -189,7 +192,7 @@ public class Sifu extends ColorRestrictionStyle {
             if (caster instanceof Player p)
                 target.setLastHurtByPlayer(p);
             if (caster != null)
-                sifu.callDropAllDeathLoot(new CombatDamageSource(caster));
+                if (target.level() instanceof net.minecraft.server.level.ServerLevel sl) sifu.callDropAllDeathLoot(sl, new CombatDamageSource(caster));
             target.remove(Entity.RemovalReason.KILLED);
         }
     }

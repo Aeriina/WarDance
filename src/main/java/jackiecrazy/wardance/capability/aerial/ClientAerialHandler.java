@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.capability.aerial;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import jackiecrazy.footwork.capability.stylish.StylishData;
 import jackiecrazy.wardance.api.WarAttributes;
@@ -30,7 +31,7 @@ public class ClientAerialHandler {
     }
 
     public static Vec3 handleCollisions(Entity self, Vec3 baseVec, Vec3 collided) {
-        if (self.onGround() || self.getStepHeight() <= 0.0F) {
+        if (self.onGround() || self.maxUpStep() <= 0.0F) {
             return collided;
         }
 
@@ -87,7 +88,7 @@ public class ClientAerialHandler {
         AABB aabb = self.getBoundingBox();
         List<VoxelShape> collisions = self.level().getEntityCollisions(self, aabb.expandTowards(collided));
 
-        float stepHeight = self.getStepHeight();  // Vanilla attrib (mods boost it auto).
+        float stepHeight = self.maxUpStep();  // Vanilla attrib (mods boost it auto).
 
         // Air-Step Logic: Mirror vanilla's step paths, but for air.
         // Path 1: Try horiz at stepHeight altitude.
@@ -209,7 +210,7 @@ public class ClientAerialHandler {
             resetMultiJumps(pl);
             if (AerialModeData.getCap(pl).isAerialMode()) {
                 AerialModeData.getCap(pl).setAerialMode(false);
-                CombatChannel.INSTANCE.sendToServer(new AerialModePacket(false));
+                PacketDistributor.sendToServer(new AerialModePacket(false));
             }
         } else {
             final IAerialMode cap = AerialModeData.getCap(pl);
@@ -236,7 +237,7 @@ public class ClientAerialHandler {
                         cap.setState(IAerialMode.WallState.WALL_JUMP);
                     }
                     AerialModeData.getCap(pl).setAerialMode(true);
-                    CombatChannel.INSTANCE.sendToServer(new AerialModePacket(true));
+                    PacketDistributor.sendToServer(new AerialModePacket(true));
 
                     pl.resetFallDistance();
                 }
@@ -251,11 +252,11 @@ public class ClientAerialHandler {
     }
 
     public static double getJumpPerc(LocalPlayer pl) {
-        return jumpCount / pl.getAttributeValue(WarAttributes.AIR_JUMPS.get());
+        return jumpCount / pl.getAttributeValue(WarAttributes.AIR_JUMPS);
     }
 
     public static void resetMultiJumps(LocalPlayer pl) {
-        jumpCount = (int) pl.getAttributeValue(WarAttributes.AIR_JUMPS.get());
+        jumpCount = (int) pl.getAttributeValue(WarAttributes.AIR_JUMPS);
     }
 
     public static void handleWallRuns(Player self, IAerialMode cap) {

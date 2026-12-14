@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.client.screen.manual;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import com.google.common.collect.ImmutableList;
 import jackiecrazy.wardance.client.screen.InfoPanel;
@@ -61,7 +62,7 @@ public class NewManualScreen extends SkillSelectionScreen {
         study = YouTestMyPatienceAccessor.createButton(this.width / 2 + 20, y, 80, 20, Component.translatable("wardance.manual.gui.study"), (p_98299_) -> {
             //send study request to server
             if (ManualItem.learn(getMinecraft().player, manual).getResult() != InteractionResult.FAIL) {
-                CombatChannel.INSTANCE.sendToServer(new LearnManualPacket(this.minecraft.player.getMainHandItem()!=this.manual));
+                PacketDistributor.sendToServer(new LearnManualPacket(this.minecraft.player.getMainHandItem()!=this.manual));
             }
             this.minecraft.setScreen(null);
         }, YouTestMyPatienceAccessor.getDEFAULT_NARRATION());
@@ -75,10 +76,8 @@ public class NewManualScreen extends SkillSelectionScreen {
         this.skillInfo = new InfoPanel(this, this.minecraft, descWidth, split, PADDING * 2 + descWidth, PADDING);
         clearWidgets();
         ArrayList<String> add=new ArrayList<>();
-        BookViewScreen.WrittenBookAccess wba =new BookViewScreen.WrittenBookAccess(manual);
-        for(int x=0;x<wba.getPageCount();x++){
-            add.add(wba.getPageRaw(x).getString());
-        }
+        BookViewScreen.BookAccess wba = BookViewScreen.BookAccess.fromItem(manual);
+        if (wba != null) { for (int x = 0; x < wba.getPageCount(); x++) { add.add(wba.getPage(x).getString()); } }
         manualDesc.setInfo(add, null);
         addWidgets();
         updateCache();
@@ -94,10 +93,10 @@ public class NewManualScreen extends SkillSelectionScreen {
      * copied verbatim from BookViewScreen
      */
     private static List<String> readPages(ItemStack stack) {
-        CompoundTag compoundtag = stack.getTag();
+        net.minecraft.world.item.component.CustomData cd = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA); CompoundTag compoundtag = cd != null ? cd.copyTag() : null;
         if(compoundtag==null)return ImmutableList.of();
         ImmutableList.Builder<String> builder = ImmutableList.builder();
-        BookViewScreen.loadPages(compoundtag, builder::add);
+        net.minecraft.nbt.ListTag pages = compoundtag.getList("pages", 8); for (int i = 0; i < pages.size(); i++) builder.add(pages.getString(i));
         return builder.build();
     }
 

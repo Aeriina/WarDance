@@ -1,5 +1,13 @@
 package jackiecrazy.wardance.networking.combat;
 
+import jackiecrazy.wardance.WarDance;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.handling.IPayloadHandler;
+
 import jackiecrazy.footwork.utils.GeneralUtils;
 import jackiecrazy.wardance.config.GeneralConfig;
 import jackiecrazy.wardance.utils.CombatUtils;
@@ -8,14 +16,22 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.common.ForgeMod;
-import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-public class RightClickPacket {
+public class RightClickPacket implements CustomPacketPayload {
+    public static final Type<RightClickPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "right_click_packet"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, RightClickPacket> STREAM_CODEC = StreamCodec.of(
+            (buf, pkt) -> new Encoder().accept(pkt, buf),
+            buf -> new Decoder().apply(buf)
+    );
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
     boolean main;
     int id;
 
@@ -47,18 +63,17 @@ public class RightClickPacket {
         }
     }
 
-    public static class Handler implements BiConsumer<RightClickPacket, Supplier<NetworkEvent.Context>> {
+    public static class Handler implements IPayloadHandler<RightClickPacket> {
 
         @Override
-        public void accept(RightClickPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
-            contextSupplier.get().enqueueWork(() -> {
-                ServerPlayer sender = contextSupplier.get().getSender();
+        public void handle(RightClickPacket packet, IPayloadContext contextSupplier) {
+            contextSupplier.enqueueWork(() -> {
+                ServerPlayer sender = (ServerPlayer) contextSupplier.player();
                 InteractionHand h = packet.main ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
                 if (sender == null) return;
                 float cool = CombatUtils.getCooledAttackStrength(sender, h, 1f);
 
             });
-            contextSupplier.get().setPacketHandled(true);
         }
     }
 }

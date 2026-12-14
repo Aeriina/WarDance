@@ -11,8 +11,8 @@ import jackiecrazy.wardance.skill.SkillData;
 import jackiecrazy.wardance.utils.SkillUtils;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 import javax.annotation.Nonnull;
 import java.util.HashSet;
@@ -46,7 +46,7 @@ apathy: your max spirit is 4, your spirit instantly refills after cooldown, you 
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
-        if (procPoint instanceof ConsumeSpiritEvent sre && sre.getAmount() > 0 && procPoint.getPhase() == EventPriority.HIGHEST) {
+        if (procPoint instanceof ConsumeSpiritEvent sre && sre.getAmount() > 0 && Skill.getPhase(procPoint) == EventPriority.HIGHEST) {
             float luck = (float) Math.max(0, GeneralUtils.getAttributeValueSafe(caster, Attributes.LUCK));
             stats.addArbitraryFloat(((1 + luck) * SkillUtils.getSkillEffectiveness(caster) / (5 + luck)));
             if (LuckUtils.luckRoll(caster, stats.getArbitraryFloat())) {

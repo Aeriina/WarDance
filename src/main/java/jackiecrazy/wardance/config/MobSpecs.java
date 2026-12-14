@@ -4,7 +4,9 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import jackiecrazy.footwork.utils.ActionJsonAdapters;
 import jackiecrazy.wardance.WarDance;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -14,8 +16,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraftforge.event.AddReloadListenerEvent;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -23,12 +24,12 @@ import java.util.Map;
 public class MobSpecs extends SimpleJsonResourceReloadListener {
 
     public static final MobInfo DEFAULT = new MobInfo();
-    public static final TagKey<EntityType<?>> CANNOT_BLOCK = TagKey.create(Registries.ENTITY_TYPE, new ResourceLocation(WarDance.MODID, "cannot_parry"));
-    public static final TagKey<EntityType<?>> DESTROY_ON_PARRY = TagKey.create(Registries.ENTITY_TYPE, new ResourceLocation(WarDance.MODID, "destroy_on_parry"));
-    public static final TagKey<EntityType<?>> TRIGGER_ON_PARRY = TagKey.create(Registries.ENTITY_TYPE, new ResourceLocation(WarDance.MODID, "trigger_on_parry"));
-    public static final TagKey<EntityType<?>> IGNORED_BY_SWEEP = TagKey.create(Registries.ENTITY_TYPE, new ResourceLocation(WarDance.MODID, "ignored_by_sweep"));
-    public static final TagKey<EntityType<?>> NO_DARKTIDE = TagKey.create(Registries.ENTITY_TYPE, new ResourceLocation(WarDance.MODID, "no_composure"));
-    public static Gson GSON = new GsonBuilder().registerTypeAdapter(ResourceLocation.class, new ResourceLocation.Serializer()).create();
+    public static final TagKey<EntityType<?>> CANNOT_BLOCK = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "cannot_parry"));
+    public static final TagKey<EntityType<?>> DESTROY_ON_PARRY = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "destroy_on_parry"));
+    public static final TagKey<EntityType<?>> TRIGGER_ON_PARRY = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "trigger_on_parry"));
+    public static final TagKey<EntityType<?>> IGNORED_BY_SWEEP = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "ignored_by_sweep"));
+    public static final TagKey<EntityType<?>> NO_DARKTIDE = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "no_composure"));
+    public static Gson GSON = new GsonBuilder().registerTypeAdapter(ResourceLocation.class, new ActionJsonAdapters.ResourceLocationAdapter()).create();
     private static HashMap<EntityType<?>, MobInfo> mobMap = new HashMap<>();
     private static HashMap<TagKey<EntityType<?>>, MobInfo> mobTagMap = new HashMap<>();
 
@@ -76,17 +77,17 @@ public class MobSpecs extends SimpleJsonResourceReloadListener {
                     name = name.substring(1);
                     tag = true;
                 }
-                ResourceLocation i = new ResourceLocation(name);
+                ResourceLocation i = ResourceLocation.parse(name);
                 if (tag) {
                     try {
-                        mobTagMap.put(TagKey.create(Registries.ENTITY_TYPE, new ResourceLocation(name)), GSON.fromJson(entry.getValue(), MobInfo.class));
+                        mobTagMap.put(TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.parse(name)), GSON.fromJson(entry.getValue(), MobInfo.class));
                     } catch (Exception x) {
                         WarDance.LOGGER.error("malformed json under " + name + "!");
                         x.printStackTrace();
                     }
                 } else {
                     try {
-                        EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(i);
+                        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.containsKey(i) ? BuiltInRegistries.ENTITY_TYPE.get(i) : null;
                         if (type == null) {
                             if (GeneralConfig.debug)
                                 WarDance.LOGGER.debug(name + " is not a registered entity!");

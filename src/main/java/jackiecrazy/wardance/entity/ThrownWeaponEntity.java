@@ -1,10 +1,10 @@
 package jackiecrazy.wardance.entity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 
 import jackiecrazy.footwork.api.CombatDamageSource;
 import jackiecrazy.footwork.capability.action.ActionData;
 import jackiecrazy.footwork.entity.flyingweapon.FlyingItemEntity;
 import jackiecrazy.footwork.entity.flyingweapon.FlyingWeaponEffect;
-import jackiecrazy.footwork.entity.flyingweapon.FlyingWeaponState;
 import jackiecrazy.footwork.move.ActionSetWrapper;
 import jackiecrazy.footwork.move.action.Action;
 import jackiecrazy.footwork.move.motionframe.MotionFrame;
@@ -34,7 +34,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.ForgeMod;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -45,7 +44,7 @@ import java.util.List;
 
 public class ThrownWeaponEntity extends FlyingWeaponEntity {
     protected static final List<Action> NOTHING = new ArrayList<>();
-    protected static final EntityDimensions dim = new EntityDimensions(1f, 1f, false);
+    protected static final EntityDimensions dim = EntityDimensions.scalable(1f, 1f);
     public boolean mcDebug = false;
     protected MotionManager FORWARD = new MotionManagers.FixedMM(new MotionFrame(new Vec3(0, 0, 1), Vec3.ZERO, 0), 1);
     protected boolean dormant = false;
@@ -184,10 +183,10 @@ public class ThrownWeaponEntity extends FlyingWeaponEntity {
 
     @Override
     public void tick() {
-        if (getState() == FlyingWeaponState.FOLLOW && getMotionTarget() instanceof LivingEntity e && e.isDeadOrDying()) {
+        if (getState() == FlyingItemEntity.STATE.FOLLOW && getMotionTarget() instanceof LivingEntity e && e.isDeadOrDying()) {
             alreadyHit.clear();
             setIntangible(false);
-            setState(FlyingWeaponState.THROW_NATURAL);
+            setState(FlyingItemEntity.STATE.THROW_NATURAL);
             setIdlePose(FORWARD);
             dormant = false;
             gravity = -0.04f;
@@ -238,7 +237,7 @@ public class ThrownWeaponEntity extends FlyingWeaponEntity {
         if (lodge_entity && !alreadyHit.isEmpty()) {
             final Entity lodgedMob = alreadyHit.get(alreadyHit.size() - 1);
             if (lodgedMob != null) {
-                setState(FlyingWeaponState.FOLLOW);
+                setState(FlyingItemEntity.STATE.FOLLOW);
                 //setInteractionRange(0);
                 setMotionTarget(lodgedMob);
                 // Mob yaw in radians
@@ -288,7 +287,7 @@ public class ThrownWeaponEntity extends FlyingWeaponEntity {
             setUniversalOffset(Vec3.ZERO);
             setIdlePose(new MotionManagers.FixedMM(new MotionFrame(new Vec3(0, 1, 0.3), new Vec3(0, 0, 0)), 3));
             getIdlePose().setAngularVelocity(new Vector3f(-10, 0, 0));
-            setState(FlyingWeaponState.FOLLOW);
+            setState(FlyingItemEntity.STATE.FOLLOW);
             pierce = 99999;//to prevent getting stuck
         }
         auto_recall--;
@@ -330,7 +329,7 @@ public class ThrownWeaponEntity extends FlyingWeaponEntity {
     }
 
     public boolean canBeCollidedWith() {
-        return intangible() && dormant && (getState() != FlyingWeaponState.FOLLOW || getMotionTarget() != getOwner());
+        return intangible() && dormant && (getState() != FlyingItemEntity.STATE.FOLLOW || getMotionTarget() != getOwner());
     }
 
     public boolean pickup(Player player) {
@@ -381,7 +380,7 @@ public class ThrownWeaponEntity extends FlyingWeaponEntity {
                         CombatUtils.setAttackType(player, WeaponStats.AttackState.PICKUP_FLOURISH);
                         FlyingWeaponData.getCap(player).getWeapon(h).ifPresent(FlyingWeaponEntity::clearPath);
                         FlyingWeaponData.getCap(player).forceRefreshWeapons();
-                        CombatUtils.processWeaponInteraction(player, null, h, player.getAttributeValue(ForgeMod.ENTITY_REACH.get()), WeaponStats.AttackState.PICKUP_FLOURISH, pickupFlourish);
+                        CombatUtils.processWeaponInteraction(player, null, h, player.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE), WeaponStats.AttackState.PICKUP_FLOURISH, pickupFlourish);
                     } catch (Exception ex) {
                         ex.printStackTrace();
                     } finally {

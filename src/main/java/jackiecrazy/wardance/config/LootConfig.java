@@ -2,10 +2,11 @@ package jackiecrazy.wardance.config;
 
 import jackiecrazy.wardance.WarDance;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import org.apache.commons.lang3.tuple.Pair;
 
 import javax.annotation.Nullable;
@@ -17,13 +18,13 @@ import java.util.regex.Pattern;
 /**
  * credits to Shadows-of-Fire
  */
-@Mod.EventBusSubscriber(
+@EventBusSubscriber(
         modid = "wardance",
-        bus = Mod.EventBusSubscriber.Bus.MOD
+        bus = EventBusSubscriber.Bus.MOD
 )
 public class LootConfig {
     public static final LootConfig CONFIG;
-    public static final ForgeConfigSpec CONFIG_SPEC;
+    public static final ModConfigSpec CONFIG_SPEC;
     private static final String[] DEFAULT = new String[]{
             "minecraft:chests.*|0.15",
             ".*chests.*|0.15",
@@ -32,15 +33,15 @@ public class LootConfig {
     public static ArrayList<LootPatternMatcher> scrollChances = new ArrayList<>(), styleChances = new ArrayList<>();
 
     static {
-        Pair<LootConfig, ForgeConfigSpec> specPair = (new ForgeConfigSpec.Builder()).configure(LootConfig::new);
+        Pair<LootConfig, ModConfigSpec> specPair = (new ModConfigSpec.Builder()).configure(LootConfig::new);
         CONFIG = (LootConfig) specPair.getLeft();
-        CONFIG_SPEC = (ForgeConfigSpec) specPair.getRight();
+        CONFIG_SPEC = (ModConfigSpec) specPair.getRight();
     }
 
-    private final ForgeConfigSpec.ConfigValue<List<? extends String>> _scroll;
-    private final ForgeConfigSpec.ConfigValue<List<? extends String>> _style;
+    private final ModConfigSpec.ConfigValue<List<? extends String>> _scroll;
+    private final ModConfigSpec.ConfigValue<List<? extends String>> _style;
 
-    public LootConfig(ForgeConfigSpec.Builder b) {
+    public LootConfig(ModConfigSpec.Builder b) {
         _scroll = b.translation("wardance.config.lootTables").comment("Project: War Dance will inject skill scroll drops into these locations. \nFormat is loot table | chance").defineList("skill loot tables", Arrays.asList(DEFAULT), String.class::isInstance);
         _style = b.translation("wardance.config.lootTables").comment("Project: War Dance will inject style scroll drops into these locations. \nFormat is loot table | chance").defineList("style loot tables", Arrays.asList(DEFAULT), String.class::isInstance);
     }
@@ -63,7 +64,12 @@ public class LootConfig {
     }
 
     @SubscribeEvent
-    public static void loadConfig(ModConfigEvent e) {
+    public static void onConfigLoad(ModConfigEvent.Loading e) { loadConfig(e); }
+
+    @SubscribeEvent
+    public static void onConfigReload(ModConfigEvent.Reloading e) { loadConfig(e); }
+
+    private static void loadConfig(ModConfigEvent e) {
         if (e.getConfig().getSpec() == CONFIG_SPEC) {
             bake();
         }

@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 public class SkillStyleButton extends SkillSelectionButton {
-    private static final ResourceLocation passive = new ResourceLocation(WarDance.MODID, "textures/skill/passive.png");
+    private static final ResourceLocation passive = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "textures/skill/passive.png");
     private int flashTime;
 
     public SkillStyleButton(SkillSelectionScreen sss, int xIn, int yIn, int sides) {

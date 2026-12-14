@@ -56,7 +56,7 @@ public class SkillSliceButton extends SkillSelectionButton {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
         if (this.visible) {
             final int x = this.getX();
             final int y = this.getY();
@@ -73,17 +73,6 @@ public class SkillSliceButton extends SkillSelectionButton {
             }
             int hoverIndex = distance ? (int) Math.floor((angle / 90) % 4) + 1 : 0;
             this.isHovered = mouseX >= x && mouseY >= y && mouseX < x + this.width && mouseY < y + this.height && index == hoverIndex;
-//            if (this.wasHovered != this.isHovered) {
-//                if (this.isHovered) {
-//                    if (this.isFocused()) {
-//                        this.queueNarration(200);
-//                    } else {
-//                        this.queueNarration(750);
-//                    }
-//                } else {
-//                    this.nextNarration = Long.MAX_VALUE;
-//                }
-//            }
 
             if (this.visible) {
                 graphics.pose().pushPose();
@@ -92,7 +81,7 @@ public class SkillSliceButton extends SkillSelectionButton {
                     RenderSystem.setShaderColor(0.6f, 0.6f, 0.6f, 1);
                 }
                 applySlotTint();
-                this.renderWidget(graphics, mouseX, mouseY, partialTicks);
+                super.renderWidget(graphics, mouseX, mouseY, partialTicks);
                 if (s != null) {
                     RenderSystem.setShaderTexture(0, s.icon());
                     Color c = s.getColor();

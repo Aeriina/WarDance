@@ -14,7 +14,7 @@ import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -50,7 +50,7 @@ public class AaaaaMixin {
 
         EntityType<?> type = spawnerData.type;
         if(type.getCategory()!=MobCategory.MONSTER)return;
-        ResourceLocation id = ForgeRegistries.ENTITY_TYPES.getKey(type);
+        ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(type);
         String mobId = id != null ? id.toString() : type.toString();
 
         // Re-evaluate the same conditions in order so we can report the exact failure
@@ -76,14 +76,14 @@ public class AaaaaMixin {
     ) {
         EntityType<?> type = mob.getType();
         if (cir.getReturnValue()) {
-            ResourceLocation id = ForgeRegistries.ENTITY_TYPES.getKey(type);
+            ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(type);
             EntityHandler.HISTORICAL_SPAWN_SUCCESS.compute(id, (k,v)->v==null?1:v+1);
             return;
         }
 
         MobCategory category = type.getCategory();
         if(!category.equals(MobCategory.MONSTER))return;
-        ResourceLocation id = ForgeRegistries.ENTITY_TYPES.getKey(type);
+        ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(type);
         EntityHandler.LAST_TICK_SPAWN_FAIL.compute(id, (k,v)->v==null?1:v+1);
         String mobId = id != null ? id.toString() : type.toString();
 
@@ -123,14 +123,14 @@ public class AaaaaMixin {
             return "canSpawnMobAt failed (not in biome/structure spawn list for this category)";
         }
 
-        SpawnPlacements.Type placement = SpawnPlacements.getPlacementType(type);
-        if (!NaturalSpawner.isSpawnPositionOk(placement, level, pos, type)) {
+        net.minecraft.world.entity.SpawnPlacementType placement = SpawnPlacements.getPlacementType(type);
+        if (!placement.isSpawnPositionOk(level, pos, type)) {
             return "isSpawnPositionOk failed for "+placement;
         }
         if (!SpawnPlacements.checkSpawnRules(type, level, MobSpawnType.NATURAL, pos, level.random)) {
             return "SpawnPlacements.checkSpawnRules failed (light, biome, custom rules, etc.)";
         }
-        if (!level.noCollision(type.getAABB(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5))) {
+        if (!level.noCollision(type.getSpawnAABB(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5))) {
             return "collision box intersects solid blocks or entities";
         }
 

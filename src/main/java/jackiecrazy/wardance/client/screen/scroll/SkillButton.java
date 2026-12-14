@@ -5,19 +5,20 @@ import jackiecrazy.wardance.WarDance;
 import jackiecrazy.wardance.skill.Skill;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.ImageButton;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 import java.awt.*;
 
-public class SkillButton extends ImageButton {
+public class SkillButton extends Button {
 
-    private static final ResourceLocation passive = new ResourceLocation(WarDance.MODID, "textures/skill/passive.png");
+    private static final ResourceLocation passive = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "textures/skill/passive.png");
     protected ScrollScreen parent;
     protected Skill s;
 
     public SkillButton(ScrollScreen sss, int xIn, int yIn, int sides, Skill skill) {
-        super(xIn, yIn, sides, sides, 0, 0, 0, passive, (a) -> {});
+        super(xIn, yIn, sides, sides, Component.empty(), (a) -> {}, DEFAULT_NARRATION);
         parent = sss;
         s = skill;
     }

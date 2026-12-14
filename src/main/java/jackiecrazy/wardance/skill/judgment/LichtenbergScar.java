@@ -38,7 +38,7 @@ public class LichtenbergScar extends Judgment {
             lightningboltentity.moveTo(baddie.getX(), baddie.getY(), baddie.getZ());
             lightningboltentity.setVisualOnly(true);
             target.level().addFreshEntity(lightningboltentity);
-            if (!net.minecraftforge.event.ForgeEventFactory.onEntityStruckByLightning(baddie, lightningboltentity))
+            if (!net.neoforged.neoforge.event.EventHooks.onEntityStruckByLightning(baddie, lightningboltentity))
                 baddie.thunderHit((ServerLevel) baddie.level(), lightningboltentity);
         }
     }

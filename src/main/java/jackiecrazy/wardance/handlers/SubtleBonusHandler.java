@@ -6,22 +6,23 @@ import jackiecrazy.wardance.WarDance;
 import jackiecrazy.wardance.config.CombatConfig;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.entity.living.LivingExperienceDropEvent;
-import net.minecraftforge.event.entity.living.LootingLevelEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
+import net.neoforged.neoforge.event.enchanting.EnchantedEntityLootEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 
 import java.util.UUID;
 
-@Mod.EventBusSubscriber(modid = WarDance.MODID)
+@EventBusSubscriber(modid = WarDance.MODID)
 public class SubtleBonusHandler {
 
     @SubscribeEvent
-    public static void thief(LootingLevelEvent e) {
+    public static void thief(EnchantedEntityLootEvent e) {
         if (e.getDamageSource() == null) return;
         if (CombatConfig.adrenaline < 0) return;
         if (e.getDamageSource().getEntity() instanceof Player elb)
-            e.setLootingLevel(e.getLootingLevel() + GeneralUtils.randomRound(Math.max(0, (StylishData.getCap(elb).getCombo()))));
+            e.setEnchantmentLevel(e.getEnchantmentLevel() + (int) Math.round(Math.max(0, StylishData.getCap(elb).getCombo())));
     }
     @SubscribeEvent
     public static void exp(LivingExperienceDropEvent e) {
@@ -41,8 +42,8 @@ public class SubtleBonusHandler {
 //        if (CombatConfig.adrenaline < 0) return;
 //        if (e.player.tickCount % 60 == 0 || update) {
 //            final boolean adrenaline = CombatData.getCap(e.player).halvedAdrenaline();
-//            SkillUtils.modifyAttribute(e.player, Attributes.MOVEMENT_SPEED, u, 0.03 * CombatData.getCap(e.player).getComboRank() * (adrenaline ? 0 : 1), AttributeModifier.Operation.MULTIPLY_BASE);
-//            SkillUtils.modifyAttribute(e.player, Attributes.ATTACK_SPEED, u, 0.03 * CombatData.getCap(e.player).getComboRank() * (adrenaline ? 0 : 1), AttributeModifier.Operation.MULTIPLY_TOTAL);
+//            SkillUtils.modifyAttribute(e.player, Attributes.MOVEMENT_SPEED, u, 0.03 * CombatData.getCap(e.player).getComboRank() * (adrenaline ? 0 : 1), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+//            SkillUtils.modifyAttribute(e.player, Attributes.ATTACK_SPEED, u, 0.03 * CombatData.getCap(e.player).getComboRank() * (adrenaline ? 0 : 1), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 //            update = false;
 //        }
 //    }

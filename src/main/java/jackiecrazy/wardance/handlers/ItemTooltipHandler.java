@@ -16,10 +16,11 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.entity.player.ItemTooltipEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,9 +28,9 @@ import java.util.Locale;
 import java.util.Map;
 
 import static jackiecrazy.wardance.client.RenderUtils.formatter;
-import static net.minecraft.world.item.ItemStack.ATTRIBUTE_MODIFIER_FORMAT;
+import static net.minecraft.world.item.component.ItemAttributeModifiers.ATTRIBUTE_MODIFIER_FORMAT;
 
-@Mod.EventBusSubscriber(modid = WarDance.MODID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = WarDance.MODID, value = Dist.CLIENT)
 public class ItemTooltipHandler {
     @SubscribeEvent()
     public static void tooltip(ItemTooltipEvent e) {
@@ -92,14 +93,14 @@ public class ItemTooltipHandler {
                 if (Screen.hasControlDown()) {
                     tips.add(Component.translatable("wardance.tooltip.twohanding").withStyle(ChatFormatting.GOLD));
                     stats.forEach((attr, lis) -> lis.getA().forEach(am -> {
-                        double amount = am.getAmount();
-                        switch (am.getOperation()) {
-                            case MULTIPLY_TOTAL, MULTIPLY_BASE -> amount *= 100;
+                        double amount = am.amount();
+                        switch (am.operation()) {
+                            case ADD_MULTIPLIED_TOTAL, ADD_MULTIPLIED_BASE -> amount *= 100;
                         }
                         if (amount > 0.0D) {
                             tips.add((Component.translatable(
                                     "wardance.twohanding.modifier.positive." +
-                                            am.getOperation().toValue(),
+                                            am.operation().id(),
                                     ATTRIBUTE_MODIFIER_FORMAT.format(amount),
                                     Component.translatable(attr.getDescriptionId())))
                                              .withStyle(ChatFormatting.BLUE));
@@ -107,7 +108,7 @@ public class ItemTooltipHandler {
                             ;
                             tips.add((Component.translatable(
                                     "wardance.twohanding.modifier.negative." +
-                                            am.getOperation().toValue(),
+                                            am.operation().id(),
                                     ATTRIBUTE_MODIFIER_FORMAT.format(-amount),
                                     Component.translatable(attr.getDescriptionId())))
                                              .withStyle(ChatFormatting.RED));

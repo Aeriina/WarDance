@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.client.screen.scroll;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.Tesselator;
@@ -21,7 +22,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
-import net.minecraftforge.client.gui.widget.ScrollPanel;
+import net.neoforged.neoforge.client.gui.widget.ScrollPanel;
 
 import javax.annotation.Nonnull;
 import java.awt.*;
@@ -46,7 +47,7 @@ public class ScrollScreen extends Screen {
 
     @Override
     public void render(GuiGraphics mStack, int mouseX, int mouseY, float partialTicks) {
-        this.renderBackground(mStack);
+        this.renderBackground(mStack, mouseX, mouseY, partialTicks);
         super.render(mStack, mouseX, mouseY, partialTicks);
     }
 
@@ -120,14 +121,14 @@ public class ScrollScreen extends Screen {
         otherwise show this screen
      */
 
-    static class CloseButton extends ImageButton {
-        private static final ResourceLocation cross = new ResourceLocation("realms", "textures/gui/realms/reject_icon.png");
-        private static final ResourceLocation check = new ResourceLocation("realms", "textures/gui/realms/accept_icon.png");
+    static class CloseButton extends net.minecraft.client.gui.components.Button {
+        private static final ResourceLocation cross = ResourceLocation.fromNamespaceAndPath("realms", "textures/gui/realms/reject_icon.png");
+        private static final ResourceLocation check = ResourceLocation.fromNamespaceAndPath("realms", "textures/gui/realms/accept_icon.png");
         private ScrollScreen parent;
         private boolean finalize;
 
         public CloseButton(ScrollScreen sss, int xIn, int yIn, boolean confirm) {
-            super(xIn, yIn, 20, 20, 0, 0, 0, confirm ? check : cross, 24, 12, (a) -> {});
+            super(xIn, yIn, 20, 20, Component.empty(), (a) -> {}, DEFAULT_NARRATION);
             parent = sss;
             finalize = confirm;
         }
@@ -135,7 +136,7 @@ public class ScrollScreen extends Screen {
         @Override
         public void onPress() {
             if (finalize && parent.selected != null) {
-                CombatChannel.INSTANCE.sendToServer(new LearnScrollPacket(parent.selected, parent.offhand));
+                PacketDistributor.sendToServer(new LearnScrollPacket(parent.selected, parent.offhand));
                 Minecraft.getInstance().setScreen(null);
             } else if (!finalize) {
                 Minecraft.getInstance().setScreen(null);
@@ -146,14 +147,14 @@ public class ScrollScreen extends Screen {
             Minecraft minecraft = Minecraft.getInstance();
             Font font = minecraft.font;
             RenderSystem.setShader(GameRenderer::getPositionTexShader);
-            RenderSystem.setShaderTexture(0, WIDGETS_LOCATION);
+            
             RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, this.alpha);
             int i = getTextureY();
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
             RenderSystem.enableDepthTest();
             stack.setColor(1.0F, 1.0F, 1.0F, this.alpha);
-            stack.blitNineSliced(WIDGETS_LOCATION, this.getX(), this.getY(), this.getWidth(), this.getHeight(), 20, 4, 200, 20, 0, this.getTextureY());
+            stack.blitSprite(SPRITES.get(this.active, this.isHoveredOrFocused()), this.getX(), this.getY(), this.getWidth(), this.getHeight());
             //stack.blit(WIDGETS_LOCATION, getX(),getY(), 0, 46 + i * 20, this.width / 2, this.height);
             //stack.blit(WIDGETS_LOCATION, getX() + this.width / 2, getY(), 200 - this.width / 2, 46 + i * 20, this.width / 2, this.height);
 
@@ -187,7 +188,7 @@ public class ScrollScreen extends Screen {
             clearInfo();
             List<String> lines = new ArrayList<>();
             skill = s;
-            ResourceLocation icon = new ResourceLocation("wardance:textures/skill/random.png");
+            ResourceLocation icon = ResourceLocation.parse("wardance:textures/skill/random.png");
             if (s != null) {
                 lines.add(ChatFormatting.BOLD + "" + ChatFormatting.UNDERLINE + s.getDisplayName(null).getString() + ChatFormatting.RESET + "\n");
                 lines.add(s.description().getString());

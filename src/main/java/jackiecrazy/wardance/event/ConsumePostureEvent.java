@@ -1,9 +1,13 @@
 package jackiecrazy.wardance.event;
 
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.event.entity.living.LivingEvent;
+import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
 
-public abstract class ConsumePostureEvent extends LivingEvent {
+public class ConsumePostureEvent extends LivingEvent {
+    private TriState result = TriState.DEFAULT;
+    public TriState getResult() { return result; }
+    public void setResult(TriState result) { this.result = result; }
     public static enum TYPE{
         NONE,
         BLOCK,
@@ -36,7 +40,7 @@ public abstract class ConsumePostureEvent extends LivingEvent {
         return canBreach;
     }
 
-    public abstract TYPE getType();
+    public TYPE getType() { return TYPE.NONE; }
 
     public boolean success(){
         return false;

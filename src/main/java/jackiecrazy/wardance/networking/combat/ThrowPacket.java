@@ -1,4 +1,14 @@
 package jackiecrazy.wardance.networking.combat;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import jackiecrazy.footwork.entity.flyingweapon.FlyingItemEntity;
+
+import jackiecrazy.wardance.WarDance;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.handling.IPayloadHandler;
 
 import jackiecrazy.wardance.capability.flyingweapon.FlyingWeaponData;
 import jackiecrazy.wardance.capability.flyingweapon.IFlyingWeapon;
@@ -11,14 +21,22 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.ForgeMod;
-import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-public class ThrowPacket {
+public class ThrowPacket implements CustomPacketPayload {
+    public static final Type<ThrowPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "throw_packet"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, ThrowPacket> STREAM_CODEC = StreamCodec.of(
+            (buf, pkt) -> new Encoder().accept(pkt, buf),
+            buf -> new Decoder().apply(buf)
+    );
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
     boolean main;
     Vec3 destination;
     int next;
@@ -47,16 +65,16 @@ public class ThrowPacket {
         }
     }
 
-    public static class Handler implements BiConsumer<ThrowPacket, Supplier<NetworkEvent.Context>> {
+    public static class Handler implements IPayloadHandler<ThrowPacket> {
 
         private static boolean swapFromEnderChest(int packet, ServerPlayer player, InteractionHand h) {
             return QuiverData.getData(player).swapWithHand(player, h, packet);
         }
 
         @Override
-        public void accept(ThrowPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
-            contextSupplier.get().enqueueWork(() -> {
-                ServerPlayer player = contextSupplier.get().getSender();
+        public void handle(ThrowPacket packet, IPayloadContext contextSupplier) {
+            contextSupplier.enqueueWork(() -> {
+                ServerPlayer player = (ServerPlayer) contextSupplier.player();
                 InteractionHand h = packet.main ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
                 if (player == null) return;
                 //have a weapon, yeet!
@@ -67,7 +85,7 @@ public class ThrowPacket {
                     final IFlyingWeapon cap = FlyingWeaponData.getCap(player);
                     CombatUtils.throw_vec = packet.destination.subtract(player.getEyePosition()).normalize();
                     CombatUtils.setAttackType(player, WeaponStats.AttackState.THROW);
-                    if (CombatUtils.processWeaponInteraction(player, null, h, player.getAttributeValue(ForgeMod.ENTITY_REACH.get()))) {
+                    if (CombatUtils.processWeaponInteraction(player, null, h, player.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE))) {
                         if ((player.getItemInHand(h).isEmpty()||ig.forceNextWeapon()||packet.next>=0) && swapFromEnderChest(packet.next, player, h))
                             cap.forceRefreshWeapons();
                     }
@@ -82,7 +100,7 @@ public class ThrowPacket {
 //                    fwe.setOwner(player);
 //                    fwe.setPosRaw(player.getX(), player.getEyeY(), player.getZ());
 //                    fwe.setInteractionRange(1);
-//                    fwe.setState(FlyingItemEntity.FlyingWeaponState.THROW_NATURAL);
+//                    fwe.setState(FlyingItemEntity.FlyingItemEntity.STATE.THROW_NATURAL);
 //                    fwe.yeet(packet.destination, 2);
 //                    level.addFreshEntity(fwe);
 //                    if (packet.next >= 0) {
@@ -92,7 +110,6 @@ public class ThrowPacket {
 //                }
                 QuiverData.getData(player).sync(player);
             });
-            contextSupplier.get().setPacketHandled(true);
         }
     }
 }

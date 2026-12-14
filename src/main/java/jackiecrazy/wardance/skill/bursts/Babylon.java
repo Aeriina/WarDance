@@ -29,9 +29,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
@@ -117,7 +117,7 @@ public class Babylon extends Skill {
                        SkillData stats,
                        @Nullable LivingEntity target) {
 
-        if (state == STATE.ACTIVE && procPoint.getPhase() == EventPriority.HIGHEST) {
+        if (state == STATE.ACTIVE && Skill.getPhase(procPoint) == EventPriority.HIGHEST) {
             if (procPoint instanceof LivingEntityUseItemEvent.Tick e) {
                 e.setDuration(e.getDuration() - 100);
             } else if (procPoint instanceof PlayInteractionEvent.Post e)

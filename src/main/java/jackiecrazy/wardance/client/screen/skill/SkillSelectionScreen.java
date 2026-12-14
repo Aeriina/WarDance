@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.client.screen.skill;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import jackiecrazy.wardance.WarDance;
 import jackiecrazy.wardance.capability.skill.CasterData;
@@ -24,7 +25,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraftforge.fml.loading.StringUtils;
+import net.neoforged.fml.loading.StringUtils;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -37,7 +38,7 @@ import java.util.stream.Collectors;
 public class SkillSelectionScreen extends Screen {
     public static final int SKILL_CIRCLE_WIDTH = 150;
     protected static final int PADDING = 6;
-    private static final ResourceLocation radial = new ResourceLocation(WarDance.MODID, "textures/skill/radialhud.png");
+    private static final ResourceLocation radial = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "textures/skill/radialhud.png");
     private static final int[] fixedU = {150, 0, 150, 300, 300};
     private static final int[] fixedV = {0, 150, 150, 150, 0};
     protected final SkillSliceButton[] skillPie = new SkillSliceButton[5];
@@ -170,7 +171,7 @@ public class SkillSelectionScreen extends Screen {
 
     @Override
     public void render(GuiGraphics mStack, int mouseX, int mouseY, float partialTicks) {
-        this.renderBackground(mStack);
+        this.renderBackground(mStack, mouseX, mouseY, partialTicks);
         renderSearchText(mStack);
         super.render(mStack, mouseX, mouseY, partialTicks);
     }
@@ -180,7 +181,7 @@ public class SkillSelectionScreen extends Screen {
         List<Skill> newSkills = collectSkills();
         CasterData.getCap(Minecraft.getInstance().player).setStyle(style.getStyle());
         CasterData.getCap(Minecraft.getInstance().player).setEquippedSkills(newSkills);
-        CombatChannel.INSTANCE.sendToServer(new UpdateSkillSelectionPacket(style.getStyle(), newSkills));
+        PacketDistributor.sendToServer(new UpdateSkillSelectionPacket(style.getStyle(), newSkills));
         this.minecraft.setScreen(null);
     }
 
@@ -235,7 +236,7 @@ public class SkillSelectionScreen extends Screen {
         //skill list
         int fullButtonHeight = PADDING + 16 + PADDING + 16 + PADDING;
         this.skillList = new SkillListWidget(this, listWidth, fullButtonHeight, search.getY() - getFontRenderer().lineHeight - PADDING);
-        this.skillList.setLeftPos(PADDING);
+        this.skillList.setX(PADDING);
 
         //skill info
         int split = (this.height - (PADDING) * 2 - 20);
@@ -286,7 +287,6 @@ public class SkillSelectionScreen extends Screen {
 
     @Override
     public void tick() {
-        search.tick();
         skillList.setSelected(selectedSkill);
         //variationList.setSelected(selectedVariation);
         if (refresh) {
@@ -338,7 +338,7 @@ public class SkillSelectionScreen extends Screen {
 
     protected void renderSearchText(GuiGraphics mStack) {
         Component text = Component.translatable("fml.menu.mods.search");
-        int x = skillList.getLeft() + ((skillList.getRight() - skillList.getLeft()) / 2) - (getFontRenderer().width(text) / 2);
+        int x = skillList.getX() + ((skillList.getRight() - skillList.getX()) / 2) - (getFontRenderer().width(text) / 2);
         mStack.drawString(getFontRenderer(), text.getVisualOrderText(), x, search.getY() - getFontRenderer().lineHeight, 0xFFFFFF);
     }
 

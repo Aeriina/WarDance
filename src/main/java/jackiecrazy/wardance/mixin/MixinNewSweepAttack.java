@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.mixin;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 
 import jackiecrazy.footwork.capability.stylish.StylishData;
 import jackiecrazy.wardance.entity.ThrownWeaponEntity;
@@ -6,7 +7,6 @@ import jackiecrazy.wardance.utils.CombatUtils;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.common.ForgeMod;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -19,7 +19,7 @@ public class MixinNewSweepAttack {
     private void sweep(ServerPlayer player, Entity entity) {
         if (StylishData.getCap(player).isCombatMode() && (!(entity instanceof ThrownWeaponEntity) || !entity.skipAttackInteraction(player))) {
             CombatUtils.updateNormalAttackStatus(player);
-            CombatUtils.processWeaponInteraction(player, entity, InteractionHand.MAIN_HAND, player.getAttributeValue(ForgeMod.ENTITY_REACH.get()));
+            CombatUtils.processWeaponInteraction(player, entity, InteractionHand.MAIN_HAND, player.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE));
         } else player.attack(entity);
     }
 

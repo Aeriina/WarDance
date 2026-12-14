@@ -2,13 +2,13 @@ package jackiecrazy.wardance.items;
 
 import jackiecrazy.wardance.WarDance;
 import jackiecrazy.wardance.capability.skill.CasterData;
-import jackiecrazy.wardance.networking.CombatChannel;
 import jackiecrazy.wardance.networking.meta.OpenScrollScreenPacket;
 import jackiecrazy.wardance.registries.WarItems;
-import jackiecrazy.wardance.skill.Skill;
 import jackiecrazy.wardance.registries.WarSkills;
+import jackiecrazy.wardance.skill.Skill;
 import jackiecrazy.wardance.skill.styles.SkillStyle;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,12 +16,12 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import javax.annotation.Nonnull;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -31,15 +31,23 @@ public class ScrollItem extends Item {
 
     public ScrollItem() {
         super(prop);
+    }
 
+    private static CompoundTag getCustomTag(ItemStack stack) {
+        return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+    }
+
+    private static boolean hasCustomTag(ItemStack stack) {
+        return stack.has(DataComponents.CUSTOM_DATA);
     }
 
     @Nonnull
     public static Skill[] getSkills(ItemStack stack) {
-        if (stack.getOrCreateTag().getBoolean("skills")) {
-            return WarSkills.SUPPLIER.get().getValues().toArray(new Skill[0]);
+        CompoundTag tag = getCustomTag(stack);
+        if (tag.getBoolean("skills")) {
+            return WarSkills.REGISTRY.stream().toArray(Skill[]::new);
         }
-        final List<Skill> skills = stack.getOrCreateTag().getCompound("skills").getAllKeys().stream().map(Skill::getSkill).toList();
+        final List<Skill> skills = tag.getCompound("skills").getAllKeys().stream().map(Skill::getSkill).toList();
         return skills.toArray(new Skill[0]);
     }
 
@@ -47,47 +55,53 @@ public class ScrollItem extends Item {
      * not setting this will allow either
      */
     public static void setStyle(ItemStack stack, boolean style) {
-        stack.getOrCreateTag().putBoolean("style", style);
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putBoolean("style", style));
     }
 
     public static boolean isStyle(ItemStack stack) {
-        return !stack.hasTag() || !stack.getOrCreateTag().contains("style") || stack.getOrCreateTag().getBoolean("style");
+        if (!hasCustomTag(stack)) return true;
+        CompoundTag tag = getCustomTag(stack);
+        return !tag.contains("style") || tag.getBoolean("style");
     }
 
     public static boolean isSkill(ItemStack stack) {
-        return !stack.hasTag() || !stack.getOrCreateTag().contains("style") || !stack.getOrCreateTag().getBoolean("style");
+        if (!hasCustomTag(stack)) return true;
+        CompoundTag tag = getCustomTag(stack);
+        return !tag.contains("style") || !tag.getBoolean("style");
     }
 
     public static void setRandom(ItemStack stack, boolean random) {
-        stack.getOrCreateTag().putBoolean("randomPick", random);
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putBoolean("randomPick", random));
     }
 
     public static boolean isRandom(ItemStack stack) {
-        return stack.hasTag() && stack.getOrCreateTag().contains("randomPick") && stack.getOrCreateTag().getBoolean("randomPick");
+        if (!hasCustomTag(stack)) return false;
+        CompoundTag tag = getCustomTag(stack);
+        return tag.contains("randomPick") && tag.getBoolean("randomPick");
     }
 
     public static void setRandomSize(ItemStack stack, int random) {
-        stack.getOrCreateTag().putInt("randomSelection", random);
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putInt("randomSelection", random));
     }
 
     public static int getRandomSize(ItemStack stack) {
-        return stack.hasTag() && stack.getOrCreateTag().contains("randomSelection") ? stack.getOrCreateTag().getInt("randomSelection") : getSkills(stack).length;
+        if (!hasCustomTag(stack)) return getSkills(stack).length;
+        CompoundTag tag = getCustomTag(stack);
+        return tag.contains("randomSelection") ? tag.getInt("randomSelection") : getSkills(stack).length;
     }
 
     public static void setSkills(ItemStack stack, Skill... list) {
         if (list[0] == null) {
-            stack.getOrCreateTag().putBoolean("skills", true);
+            CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putBoolean("skills", true));
             return;
         }
-        CompoundTag tag = new CompoundTag();
+        CompoundTag skillsTag = new CompoundTag();
         for (Skill s : list)
             if (s != null)
-                tag.putBoolean(s.getRegistryName().toString(), true);
-            else tag.putBoolean("null", true);
-        stack.getOrCreateTag().put("skills", tag);
+                skillsTag.putBoolean(s.getRegistryName().toString(), true);
+            else skillsTag.putBoolean("null", true);
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.put("skills", skillsTag));
     }
-
-
 
     public static ItemStack makeScroll(boolean random, Skill... s) {
         ItemStack itemstack = new ItemStack(WarItems.SCROLL.get());
@@ -105,10 +119,6 @@ public class ScrollItem extends Item {
 
     @Nonnull
     public static InteractionResultHolder<ItemStack> learnSkill(Player p, ItemStack stack, Skill skill) {
-//        if (!List.of(getSkills(stack)).contains(skill)) {
-//            p.displayClientMessage(Component.translatable("wardance.scroll.broken").withStyle(ChatFormatting.RED), true);
-//            return InteractionResultHolder.fail(stack);
-//        }
         if (CasterData.getCap(p).isSkillSelectable(skill)) {
             p.displayClientMessage(Component.translatable("wardance.scroll.learned").withStyle(ChatFormatting.RED), true);
             return InteractionResultHolder.fail(stack);
@@ -127,7 +137,7 @@ public class ScrollItem extends Item {
         Skill[] skills = getSkills(stack);
         boolean trueRandom = noSkills(stack);
         if (trueRandom) {
-            List<Skill> set = WarSkills.SUPPLIER.get().getValues().stream().filter(a -> a != null && !CasterData.getCap(p).isSkillSelectable(a)).toList();
+            List<Skill> set = WarSkills.REGISTRY.stream().filter(a -> a != null && !CasterData.getCap(p).isSkillSelectable(a)).toList();
             if (!set.isEmpty()) {
                 Skill put = set.get(WarDance.rand.nextInt(set.size()));
                 skills = new Skill[]{put};
@@ -148,7 +158,7 @@ public class ScrollItem extends Item {
             while (select < list.size()) {
                 list.remove(WarDance.rand.nextInt(list.size()));
             }
-            if (list.size() == 0) {
+            if (list.isEmpty()) {
                 p.displayClientMessage(Component.translatable("wardance.scroll.learned.all").withStyle(ChatFormatting.RED), true);
                 return InteractionResultHolder.fail(stack);
             }
@@ -158,14 +168,14 @@ public class ScrollItem extends Item {
             if (skills.length == 1) {//only one thing to learn
                 return learnSkill(p, stack, skills[0]);
             }
-            CombatChannel.INSTANCE.send(PacketDistributor.PLAYER.with(() -> sp), new OpenScrollScreenPacket(hand == InteractionHand.OFF_HAND, skills));
+            PacketDistributor.sendToPlayer(sp, new OpenScrollScreenPacket(hand == InteractionHand.OFF_HAND, skills));
             return InteractionResultHolder.success(stack);
         }
         return InteractionResultHolder.success(stack);
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable Level p_41422_, List<Component> component, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> component, TooltipFlag flag) {
         if (noSkills(stack))
             component.add(Component.translatable("wardance.scroll.random").withStyle(ChatFormatting.AQUA));
         else {
@@ -189,9 +199,8 @@ public class ScrollItem extends Item {
     }
 
     public static List<ItemStack> fillItemCategory(CreativeModeTab tab) {
-        ArrayList<ItemStack> list=new ArrayList<>();
+        ArrayList<ItemStack> list = new ArrayList<>();
         if (tab == WarDance.WARTAB.get()) {
-            final Collection<Skill> values = WarSkills.SUPPLIER.get().getValues();
             ItemStack everything = makeScroll(false, (Skill) null);
             setRandomSize(everything, 4);
             list.add(everything);
@@ -209,7 +218,7 @@ public class ScrollItem extends Item {
             list.add(skill);
 
             list.add(new ItemStack(WarItems.SCROLL.get()));
-            values.forEach((a) -> {
+            WarSkills.REGISTRY.forEach((a) -> {
                 list.add(makeScroll(false, a));
             });
         }

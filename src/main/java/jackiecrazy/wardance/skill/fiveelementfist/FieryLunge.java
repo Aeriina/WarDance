@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.skill.fiveelementfist;
+import jackiecrazy.wardance.skill.Skill;
 
 import jackiecrazy.footwork.entity.flyingweapon.FlyingWeaponEffect;
 import jackiecrazy.footwork.move.motionframe.*;
@@ -36,9 +37,9 @@ public class FieryLunge extends FiveElementFist {
 //    @Override
 //    public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, @Nullable LivingEntity target) {
 //        super.onProc(caster, procPoint, state, stats, target);
-//        if (procPoint instanceof DamageKnockbackEvent e && procPoint.getPhase() == EventPriority.HIGHEST && CombatUtils.isUnarmed(caster, InteractionHand.MAIN_HAND) && e.getEntity() == target) {
+//        if (procPoint instanceof DamageKnockbackEvent e && Skill.getPhase(procPoint) == EventPriority.HIGHEST && CombatUtils.isUnarmed(caster, InteractionHand.MAIN_HAND) && e.getEntity() == target) {
 //            caster.setDeltaMovement(caster.getDeltaMovement().add(caster.position().vectorTo(target.position()).scale(0.17)));
-//            CombatData.getCap(caster).setGuardTime((int) (10*caster.getAttributeValue(WarAttributes.DODGE_EXTEND.get())));
+//            CombatData.getCap(caster).setGuardTime((int) (10*caster.getAttributeValue(WarAttributes.DODGE_EXTEND)));
 //            caster.hurtMarked = true;
 //        }
 //    }

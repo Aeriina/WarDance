@@ -12,20 +12,23 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.Tuple;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.client.gui.overlay.ForgeGui;
-import net.minecraftforge.client.gui.overlay.IGuiOverlay;
-import net.minecraftforge.fml.common.Mod;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.gui.LayeredDraw;
+import net.neoforged.fml.common.Mod;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class DeathDoorDisplay implements IGuiOverlay {
-    private static final ResourceLocation DEATHDOOR = new ResourceLocation(WarDance.MODID, "textures/hud/deathdoor.png");
-    private static final ResourceLocation RECOVERY = new ResourceLocation(WarDance.MODID, "textures/hud/deathdoor_recovery.png");
+public class DeathDoorDisplay implements LayeredDraw.Layer {
+    private static final ResourceLocation DEATHDOOR = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "textures/hud/deathdoor.png");
+    private static final ResourceLocation RECOVERY = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "textures/hud/deathdoor_recovery.png");
     private double alpha;
 
     @Override
-    public void render(ForgeGui gui, GuiGraphics guiGraphics, float partialTick, int width, int height) {
+    public void render(GuiGraphics guiGraphics, DeltaTracker deltaTracker) {
+        float partialTick = deltaTracker.getGameTimeDeltaPartialTick(true);
+        int width = guiGraphics.guiWidth();
+        int height = guiGraphics.guiHeight();
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
         if (StylishData.getCap(player).isDeathDoor())

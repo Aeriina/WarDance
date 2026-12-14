@@ -28,9 +28,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.common.ForgeMod;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nonnull;
@@ -79,8 +78,8 @@ public class StylishCapability implements IStyleCapability {
         if (dude.get() != null) {
             LivingEntity guy = dude.get();
             if (on)
-                SkillUtils.modifyAttribute(guy, ForgeMod.STEP_HEIGHT_ADDITION.get(), WOUND, 0.9, AttributeModifier.Operation.ADDITION);
-            else SkillUtils.removeAttribute(guy, ForgeMod.STEP_HEIGHT_ADDITION.get(), WOUND);
+                SkillUtils.modifyAttribute(guy, Attributes.STEP_HEIGHT, WOUND, 0.9, AttributeModifier.Operation.ADD_VALUE);
+            else SkillUtils.removeAttribute(guy, Attributes.STEP_HEIGHT, WOUND);
         }
         markDirty();
     }
@@ -108,7 +107,7 @@ public class StylishCapability implements IStyleCapability {
     @Override
     public float addAdrenaline(float amount) {
         if (dude.get() != null)
-            amount *= dude.get().getAttributeValue(WarAttributes.ADRE_BON.get());
+            amount *= dude.get().getAttributeValue(WarAttributes.ADRE_BON);
         float ret = 0;
         boolean ddoor = !maxAdrenaline();
         adrenaline += amount;
@@ -151,10 +150,10 @@ public class StylishCapability implements IStyleCapability {
         if (adrenalineTimer <= 0) {
             int extraLevels = 0;
             for (MobEffectInstance mei : guy.getActiveEffects()) {
-                if (WarTags.C.contains(mei.getEffect()))
+                if (mei.getEffect().is(WarTags.C))
                     extraLevels += (mei.getAmplifier() + 1);
             }
-            hitTimer = GeneralUtils.randomRound(hitTimer - (extraLevels * 0.3));
+            hitTimer = (int) Math.round(hitTimer - (extraLevels * 0.3));
             if ((hitTimer < -800) && deathDoorReduction != 0) {
                 deathDoorReduction += 0.00125 * (1 + (extraLevels / (extraLevels + 2d)));
                 recalcHealth = true;
@@ -170,7 +169,7 @@ public class StylishCapability implements IStyleCapability {
 
         if (deathDoor && guy.tickCount % 20 == 0) {
             //slowly drain max health, ends when player max health<1
-            final double dtime = guy.getAttributeValue(WarAttributes.DDOOR_TIME.get());
+            final double dtime = guy.getAttributeValue(WarAttributes.DDOOR_TIME);
             if (dtime <= 0)
                 deathDoorReduction = -0.999;
             else {
@@ -196,15 +195,15 @@ public class StylishCapability implements IStyleCapability {
             }
         }
         if (recalcHealth) {
-            SkillUtils.modifyAttribute(guy, Attributes.MAX_HEALTH, WOUND, deathDoorReduction, AttributeModifier.Operation.MULTIPLY_TOTAL);
+            SkillUtils.modifyAttribute(guy, Attributes.MAX_HEALTH, WOUND, deathDoorReduction, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
             recalcHealth = false;
         }
 
         if (dirty) {
             if (guy == null || guy.level().isClientSide) return;
-            CombatChannel.INSTANCE.send(PacketDistributor.TRACKING_ENTITY.with(() -> guy), new UpdateClientStylePacket(guy.getId(), write()));
+            PacketDistributor.sendToPlayersTrackingEntity(guy, new UpdateClientStylePacket(guy.getId(), write()));
             if (!(guy instanceof FakePlayer) && guy instanceof ServerPlayer sp)
-                CombatChannel.INSTANCE.send(PacketDistributor.PLAYER.with(() -> sp), new UpdateClientStylePacket(guy.getId(), write()));
+                PacketDistributor.sendToPlayer(sp, new UpdateClientStylePacket(guy.getId(), write()));
 
             dirty = false;
         }
@@ -250,12 +249,12 @@ public class StylishCapability implements IStyleCapability {
                 CombatData.getCap(le).rally(1);
             final float effectiveCombo = Math.min(3, getCombo() - 1);
             if (effectiveCombo != prevCombo) {
-                SkillUtils.modifyAttribute(le, Attributes.MOVEMENT_SPEED, STYLISH, 0.06 * effectiveCombo, AttributeModifier.Operation.MULTIPLY_BASE);
-                SkillUtils.modifyAttribute(le, Attributes.ATTACK_SPEED, STYLISH, 0.02 * effectiveCombo, AttributeModifier.Operation.MULTIPLY_TOTAL);
-                SkillUtils.modifyAttribute(le, WarAttributes.SKILL_EFFECTIVENESS.get(), STYLISH, 0.02 * effectiveCombo, AttributeModifier.Operation.MULTIPLY_TOTAL);
-                SkillUtils.modifyAttribute(le, WarAttributes.AIR_GRAVITY.get(), STYLISH, -Math.min(0.9, 0.15 * effectiveCombo), AttributeModifier.Operation.MULTIPLY_TOTAL);
-                SkillUtils.modifyAttribute(le, ForgeMod.ENTITY_REACH.get(), STYLISH, 0.02 * effectiveCombo, AttributeModifier.Operation.MULTIPLY_TOTAL);
-                SkillUtils.modifyAttribute(le, Attributes.LUCK, STYLISH, effectiveCombo, AttributeModifier.Operation.ADDITION);
+                SkillUtils.modifyAttribute(le, Attributes.MOVEMENT_SPEED, STYLISH, 0.06 * effectiveCombo, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+                SkillUtils.modifyAttribute(le, Attributes.ATTACK_SPEED, STYLISH, 0.02 * effectiveCombo, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+                SkillUtils.modifyAttribute(le, WarAttributes.SKILL_EFFECTIVENESS, STYLISH, 0.02 * effectiveCombo, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+                SkillUtils.modifyAttribute(le, WarAttributes.AIR_GRAVITY, STYLISH, -Math.min(0.9, 0.15 * effectiveCombo), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+                SkillUtils.modifyAttribute(le, Attributes.ENTITY_INTERACTION_RANGE, STYLISH, 0.02 * effectiveCombo, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+                SkillUtils.modifyAttribute(le, Attributes.LUCK, STYLISH, effectiveCombo, AttributeModifier.Operation.ADD_VALUE);
                 final float weaponSpeed = Math.min(1.3f, 1 + effectiveCombo * 0.1f);
                 FlyingWeaponData.getCap(le).getWeapon(InteractionHand.MAIN_HAND).ifPresent(fwe -> fwe.setSpeed(weaponSpeed));
                 FlyingWeaponData.getCap(le).getWeapon(InteractionHand.OFF_HAND).ifPresent(fwe -> fwe.setSpeed(weaponSpeed));
@@ -277,10 +276,10 @@ public class StylishCapability implements IStyleCapability {
         if (dude.get() instanceof Player p) {
             SkillUtils.removeAttribute(p, Attributes.MOVEMENT_SPEED, STYLISH);
             SkillUtils.removeAttribute(p, Attributes.ATTACK_SPEED, STYLISH);
-            SkillUtils.removeAttribute(p, WarAttributes.SKILL_EFFECTIVENESS.get(), STYLISH);
+            SkillUtils.removeAttribute(p, WarAttributes.SKILL_EFFECTIVENESS, STYLISH);
             SkillUtils.removeAttribute(p, Attributes.LUCK, STYLISH);
-            SkillUtils.removeAttribute(p, WarAttributes.AIR_GRAVITY.get(), STYLISH);
-            SkillUtils.removeAttribute(p, ForgeMod.ENTITY_REACH.get(), STYLISH);
+            SkillUtils.removeAttribute(p, WarAttributes.AIR_GRAVITY, STYLISH);
+            SkillUtils.removeAttribute(p, Attributes.ENTITY_INTERACTION_RANGE, STYLISH);
             FlyingWeaponData.getCap(p).getWeapon(InteractionHand.MAIN_HAND).ifPresent(fwe -> fwe.setSpeed(1));
             FlyingWeaponData.getCap(p).getWeapon(InteractionHand.OFF_HAND).ifPresent(fwe -> fwe.setSpeed(1));
         }

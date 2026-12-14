@@ -2,10 +2,11 @@ package jackiecrazy.wardance.config.weapon;
 
 import com.google.common.collect.Maps;
 import com.google.gson.*;
+import jackiecrazy.footwork.utils.ActionJsonAdapters;
 import jackiecrazy.wardance.WarDance;
-import jackiecrazy.wardance.networking.*;
 import jackiecrazy.wardance.networking.sync.TwoHandItemDataPacket;
 import jackiecrazy.wardance.networking.sync.TwoHandTagDataPacket;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -18,31 +19,39 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.event.AddReloadListenerEvent;
-import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.*;
 import java.util.stream.Collectors;
 
 public class TwohandingStats extends SimpleJsonResourceReloadListener {
+    public static final ResourceLocation MAIN_ID = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "twohanding_main");
+    public static final ResourceLocation OFFHAND_ID = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "twohanding_off");
     public static final UUID uuid = UUID.fromString("a516026a-bee2-4014-bcb6-b6a5776663de");
     public static final UUID offhanduuid = UUID.fromString("a516026a-bee2-5125-bcb6-b6a5776663de");
     public static final Map<Item, Map<Attribute, Tuple<List<AttributeModifier>, List<AttributeModifier>>>> MAP = new HashMap<>();
-    public static final Map<TagKey<Item>,  Map<Attribute, Tuple<List<AttributeModifier>, List<AttributeModifier>>>> ARCHETYPES = new HashMap<>();
-    public static Gson GSON = new GsonBuilder().registerTypeAdapter(ResourceLocation.class, new ResourceLocation.Serializer()).create();
+    public static final Map<TagKey<Item>, Map<Attribute, Tuple<List<AttributeModifier>, List<AttributeModifier>>>> ARCHETYPES = new HashMap<>();
+    public static Gson GSON = new GsonBuilder().registerTypeAdapter(ResourceLocation.class, new ActionJsonAdapters.ResourceLocationAdapter()).create();
 
     public TwohandingStats() {
         super(GSON, "war_twohanding");
     }
 
+    public static AttributeModifier.Operation parseOperation(String type) {
+        return switch (type.toUpperCase(Locale.ROOT)) {
+            case "ADDITION", "ADD_VALUE" -> AttributeModifier.Operation.ADD_VALUE;
+            case "MULTIPLY_BASE", "ADD_MULTIPLIED_BASE" -> AttributeModifier.Operation.ADD_MULTIPLIED_BASE;
+            case "MULTIPLY_TOTAL", "ADD_MULTIPLIED_TOTAL" -> AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL;
+            default -> AttributeModifier.Operation.valueOf(type);
+        };
+    }
+
     public static void sendItemData(ServerPlayer p) {
-        //duplicated removed automatically
-        Set<String> paths = MAP.keySet().stream().map(a -> ForgeRegistries.ITEMS.getKey(a).getNamespace()).collect(Collectors.toSet());
+        Set<String> paths = MAP.keySet().stream().map(a -> BuiltInRegistries.ITEM.getKey(a).getNamespace()).collect(Collectors.toSet());
         for (String namespace : paths)
-            CombatChannel.INSTANCE.send(PacketDistributor.PLAYER.with(() -> p), new TwoHandItemDataPacket(Maps.filterEntries(MAP, a -> ForgeRegistries.ITEMS.getKey(a.getKey()).getNamespace().equals(namespace))));
-        //CombatChannel.INSTANCE.send(PacketDistributor.PLAYER.with(() -> p), new SyncItemDataPacket(new HashMap<>(combatList)));
-        CombatChannel.INSTANCE.send(PacketDistributor.PLAYER.with(() -> p), new TwoHandTagDataPacket(ARCHETYPES));
+            PacketDistributor.sendToPlayer(p, new TwoHandItemDataPacket(Maps.filterEntries(MAP, a -> BuiltInRegistries.ITEM.getKey(a.getKey()).getNamespace().equals(namespace))));
+        PacketDistributor.sendToPlayer(p, new TwoHandTagDataPacket(ARCHETYPES));
     }
 
     public static void clientWeaponOverride(Map<Item, Map<Attribute, Tuple<List<AttributeModifier>, List<AttributeModifier>>>> server) {
@@ -73,44 +82,35 @@ public class TwohandingStats extends SimpleJsonResourceReloadListener {
                     if (!name.contains(":"))
                         name = "wardance:" + name;
                 }
-                ResourceLocation i = new ResourceLocation(name);
-                item = ForgeRegistries.ITEMS.getValue(i);
+                ResourceLocation i = ResourceLocation.parse(name);
+                item = BuiltInRegistries.ITEM.get(i);
                 if (!isTag && (item == null || item == Items.AIR)) {
-                    //Attributizer.LOGGER.debug(name + " is not a registered item!");
                     return;
                 }
                 JsonArray array = entry.getValue().getAsJsonArray();
                 for (JsonElement e : array) {
                     try {
                         JsonObject obj = e.getAsJsonObject();
-                        final ResourceLocation attribute = new ResourceLocation(obj.get("attribute").getAsString());
-                        Attribute a = ForgeRegistries.ATTRIBUTES.getValue(attribute);
+                        final ResourceLocation attribute = ResourceLocation.parse(obj.get("attribute").getAsString());
+                        Attribute a = BuiltInRegistries.ATTRIBUTE.get(attribute);
                         if (a == null) {
-                            //WarDance.LOGGER.debug(attribute + " is not a registered attribute!");
                             continue;
                         }
 
                         double modify = obj.get("modify").getAsDouble();
                         String type = obj.get("operation").getAsString();
-                        UUID uid;
-                        try {
-                            final String u = obj.get("uuid").getAsString();
-                            uid = UUID.fromString(u);
-                        } catch (Exception ignored) {
-                            //have to grab the uuid haiyaaa
-                            uid = uuid;
+                        ResourceLocation mainId = MAIN_ID;
+                        if (obj.has("uuid")) {
+                            mainId = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "twohanding_" + obj.get("uuid").getAsString().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9/._-]", "_"));
                         }
-                        UUID offuid;
-                        try {
-                            final String u = obj.get("offuuid").getAsString();
-                            offuid = UUID.fromString(u);
-                        } catch (Exception ignored) {
-                            //have to grab the uuid haiyaaa
-                            offuid = offhanduuid;
+                        ResourceLocation offId = OFFHAND_ID;
+                        if (obj.has("offuuid")) {
+                            offId = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "twohanding_off_" + obj.get("offuuid").getAsString().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9/._-]", "_"));
                         }
 
-                        AttributeModifier main = new AttributeModifier(uid, "two-handing bonus", modify, AttributeModifier.Operation.valueOf(type));
-                        AttributeModifier off = new AttributeModifier(offuid, "two-handing bonus", modify, AttributeModifier.Operation.valueOf(type));
+                        AttributeModifier.Operation op = parseOperation(type);
+                        AttributeModifier main = new AttributeModifier(mainId, modify, op);
+                        AttributeModifier off = new AttributeModifier(offId, modify, op);
                         if (isTag) {
                             final TagKey<Item> tag = ItemTags.create(i);
                             ARCHETYPES.putIfAbsent(tag, new HashMap<>());

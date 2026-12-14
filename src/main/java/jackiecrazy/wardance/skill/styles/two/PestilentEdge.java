@@ -17,16 +17,17 @@ import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.living.MobEffectEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 import org.jetbrains.annotations.Nullable;
 
-@Mod.EventBusSubscriber(modid = WarDance.MODID)
+@EventBusSubscriber(modid = WarDance.MODID)
 public class PestilentEdge extends SkillStyle {
 
     public PestilentEdge() {
@@ -36,7 +37,7 @@ public class PestilentEdge extends SkillStyle {
     @SubscribeEvent
     public static void extras(MobEffectEvent.Added e) {
         if (!e.getEntity().isEffectiveAi()) return;
-        if (e.getEffectInstance().getEffect().getCategory() == MobEffectCategory.HARMFUL) {
+        if (e.getEffectInstance().getEffect().value().getCategory() == MobEffectCategory.HARMFUL) {
             LivingEntity target = e.getEntity();
             final Skill pestilent = WarSkills.PESTILENT_EDGE.get();
             Marks.getCap(target).getActiveMark(pestilent).ifPresent(a -> {
@@ -91,7 +92,7 @@ public class PestilentEdge extends SkillStyle {
                        STATE state,
                        SkillData stats,
                        @Nullable LivingEntity target) {
-        if (procPoint instanceof LivingAttackEvent hurt && hurt.getEntity() == target) {
+        if (procPoint instanceof LivingIncomingDamageEvent hurt && hurt.getEntity() == target) {
             if (!CombatData.getCap(caster).alreadyProc("oncePerAttack") && CombatUtils.getAttackState(caster) == WeaponStats.AttackState.DRAW_ATTACK) {
                 for (LivingEntity le : stats.getTargets())
                     removeMark(le);
@@ -101,15 +102,15 @@ public class PestilentEdge extends SkillStyle {
             }
         }
 
-        if (procPoint instanceof LivingHurtEvent cpe && cpe.getPhase() == EventPriority.HIGHEST && DamageUtils.isMeleeAttack(cpe.getSource()) && cpe.getEntity() == target) {
-            if (target != null && !cpe.isCanceled() && isMarked(target)) {
+        if (procPoint instanceof LivingDamageEvent.Pre cpe && Skill.getPhase(cpe) == EventPriority.HIGHEST && DamageUtils.isMeleeAttack(cpe.getSource()) && cpe.getEntity() == target) {
+            if (target != null && cpe.getNewDamage() > 0 && isMarked(target)) {
                 if (cpe.getSource() instanceof CombatDamageSource cds) {
                     cds.setProcSkillEffects(true);
                     cds.setSkillUsed(this);
                 }
                 MobEffectInstance transfer = null;
                 for (MobEffectInstance mei : caster.getActiveEffects().stream().toList()) {
-                    if (mei.getEffect().getCategory() == MobEffectCategory.HARMFUL) {
+                    if (mei.getEffect().value().getCategory() == MobEffectCategory.HARMFUL) {
                         transfer = mei;
                     }
                 }

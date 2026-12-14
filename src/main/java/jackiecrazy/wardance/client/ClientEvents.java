@@ -1,4 +1,6 @@
 package jackiecrazy.wardance.client;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import jackiecrazy.footwork.capability.resources.CombatData;
@@ -51,26 +53,27 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.InputEvent;
-import net.minecraftforge.client.event.MovementInputUpdateEvent;
-import net.minecraftforge.client.event.RenderGuiOverlayEvent;
-import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
-import net.minecraftforge.common.ForgeMod;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
-@Mod.EventBusSubscriber(value = Dist.CLIENT, modid = WarDance.MODID)
+@EventBusSubscriber(value = Dist.CLIENT, modid = WarDance.MODID)
 public class ClientEvents {
     public static final Predicate<Entity> GRAPPLE_VALID = (a) -> (a instanceof ThrownWeaponEntity b && !(a instanceof GhostBlockEntity) && b.intangible());
     private static final int ALLOWANCE = 5;
@@ -101,8 +104,8 @@ public class ClientEvents {
 
     public static boolean heavy(WeaponStats.AttackState state) {
         if (sneakedTime > magicSneakTime) {
-            CombatChannel.INSTANCE.sendToServer(new HeavyPacket(lastUsedHandMain, state));
-            //CombatChannel.INSTANCE.sendToServer(new UpdateWeaponRenderPacket(!lastUsedHandMain));
+            PacketDistributor.sendToServer(new HeavyPacket(lastUsedHandMain, state));
+            //PacketDistributor.sendToServer(new UpdateWeaponRenderPacket(!lastUsedHandMain));
             sneakedTime = -99999;
             return true;
         }
@@ -160,7 +163,7 @@ public class ClientEvents {
 
 //    @SubscribeEvent
 //    public static void buildContents(CreativeModeTabEvent.Register event) {
-//        event.registerCreativeModeTab(new ResourceLocation(Gempire.MODID, "gemstones"), builder ->
+//        event.registerCreativeModeTab(ResourceLocation.fromNamespaceAndPath(Gempire.MODID, "gemstones"), builder ->
 //                // Set name of tab to display
 //                builder.title(Component.translatable("item_group." + Gempire.MODID + ".gemstones"))
 //                        // Set icon of creative tab
@@ -175,20 +178,20 @@ public class ClientEvents {
 //    }
 
     @SubscribeEvent
-    public static void alert(LivingAttackEvent e) {
+    public static void alert(LivingIncomingDamageEvent e) {
         if (Minecraft.getInstance().player == null) return;
         if ((e.getEntity() == Minecraft.getInstance().player && e.getSource().getEntity() instanceof LivingEntity) || e.getSource().getEntity() == Minecraft.getInstance().player) {
 //            if (ClientConfig.autoCombat > 0 && combatTicks != Integer.MAX_VALUE) {
 //                if (!StylishData.getCap(Minecraft.getInstance().player).isCombatMode())
-//                    CombatChannel.INSTANCE.sendToServer(new CombatModePacket());
+//                    PacketDistributor.sendToServer(new CombatModePacket());
 //                combatTicks = Minecraft.getInstance().player.tickCount;
 //            }
         }
     }
 
     @SubscribeEvent
-    public static void downTick(LivingEvent.LivingTickEvent event) {
-        final LivingEntity e = event.getEntity();
+    public static void downTick(EntityTickEvent.Pre event) {
+        if (!(event.getEntity() instanceof LivingEntity e)) return;
         if (e.isAlive()) {
             if (CombatData.getCap(e).isKnockdown()) {//knockdown
                 if (event.getEntity().tickCount % 10 == 0)
@@ -202,26 +205,26 @@ public class ClientEvents {
     }
 
     @SubscribeEvent
-    public static void noXP(RenderGuiOverlayEvent.Pre e) {
-        if (ClientConfig.hide && Minecraft.getInstance().player != null && StylishData.getCap(Minecraft.getInstance().player).isCombatMode() && e.getOverlay() == VanillaGuiOverlay.EXPERIENCE_BAR.type()) {
+    public static void noXP(RenderGuiLayerEvent.Pre e) {
+        if (ClientConfig.hide && Minecraft.getInstance().player != null && StylishData.getCap(Minecraft.getInstance().player).isCombatMode() && e.getName().equals(VanillaGuiLayers.EXPERIENCE_BAR)) {
             e.setCanceled(true);
         }
     }
 
     @SubscribeEvent
-    public static void tickPlayer(TickEvent.ClientTickEvent e) {
+    public static void tickPlayer(ClientTickEvent.Pre e) {
         Minecraft mc = Minecraft.getInstance();
         final LocalPlayer p = mc.player;
         if (p != null && !mc.isPaused()) {
-            if (e.phase == TickEvent.Phase.START) {
+            if (true) {
                 conflictMap--;
                 Entity look = RaytraceHelper.INSTANCE.getEntityLookedAt(p, 32);
                 if (look != lastTickLookAt) {
                     lastTickLookAt = look;
                     if (look instanceof LivingEntity && look.isAlive())
-                        CombatChannel.INSTANCE.sendToServer(new RequestUpdatePacket(look.getId()));
+                        PacketDistributor.sendToServer(new RequestUpdatePacket(look.getId()));
                     else
-                        CombatChannel.INSTANCE.sendToServer(new RequestUpdatePacket(-1));
+                        PacketDistributor.sendToServer(new RequestUpdatePacket(-1));
                 }
 
                 aimAssist();
@@ -241,17 +244,17 @@ public class ClientEvents {
                     //grapple update code
                     if (FlyingWeaponData.getCap(p).hasGrapple()) {
 //                        if (mc.options.keyAttack.isDown() && mc.options.keyAttack.consumeClick()) {
-//                            CombatChannel.INSTANCE.sendToServer(new UnhookPacket(GrappleEntity.ACTION.ZIP));
+//                            PacketDistributor.sendToServer(new UnhookPacket(GrappleEntity.ACTION.ZIP));
 //                            FlyingWeaponData.getCap(mc.player).getGrapple().retract(GrappleEntity.ACTION.ZIP);
 //                            AerialModeData.getCap(mc.player).setState(IAerialMode.WallState.NONE);
 //                        }
 //                        if (mc.options.keyUse.isDown() && mc.options.keyUse.consumeClick()) {
-//                            CombatChannel.INSTANCE.sendToServer(new UnhookPacket(GrappleEntity.ACTION.YANK));
+//                            PacketDistributor.sendToServer(new UnhookPacket(GrappleEntity.ACTION.YANK));
 //                            FlyingWeaponData.getCap(mc.player).getGrapple().retract(GrappleEntity.ACTION.YANK);
 //                            AerialModeData.getCap(mc.player).setState(IAerialMode.WallState.NONE);
 //                        }
                         if (mc.options.keyJump.isDown() && mc.options.keyJump.consumeClick()) {
-                            CombatChannel.INSTANCE.sendToServer(new UnhookPacket(GrappleAction.JUMP));
+                            PacketDistributor.sendToServer(new UnhookPacket(GrappleAction.JUMP));
                             FlyingWeaponData.getCap(p).getGrapple().retract(GrappleAction.JUMP);
                             AerialModeData.getCap(p).setState(IAerialMode.WallState.NONE);
                             ClientAerialHandler.resetMultiJumps(p);
@@ -261,18 +264,18 @@ public class ClientEvents {
                     //swap attack code
                     if (Keybinds.SWAP.isDown()) {
                         if (!wasAiming)
-                            CombatChannel.INSTANCE.sendToServer(new UpdateWeaponFramePacket(WeaponStats.AttackState.DRAW_ATTACK));
+                            PacketDistributor.sendToServer(new UpdateWeaponFramePacket(WeaponStats.AttackState.DRAW_ATTACK));
                         wasAiming = true;
                         if (mc.options.keyAttack.isDown() && mc.options.keyAttack.consumeClick()) {
                             CombatUtils.setAttackType(p, WeaponStats.AttackState.DRAW_ATTACK);
-                            CombatChannel.INSTANCE.sendToServer(new SwapAttackPacket(true, QuiverDisplay.invIndex));
+                            PacketDistributor.sendToServer(new SwapAttackPacket(true, QuiverDisplay.invIndex));
                         }
                         if (mc.options.keyUse.isDown() && mc.options.keyUse.consumeClick()) {
                             CombatUtils.setAttackType(p, WeaponStats.AttackState.DRAW_ATTACK);
-                            CombatChannel.INSTANCE.sendToServer(new SwapAttackPacket(false, QuiverDisplay.invIndex));
+                            PacketDistributor.sendToServer(new SwapAttackPacket(false, QuiverDisplay.invIndex));
                         }
                     } else if (wasAiming) {
-                        CombatChannel.INSTANCE.sendToServer(new UpdateWeaponFramePacket(WeaponStats.AttackState.STANDING));
+                        PacketDistributor.sendToServer(new UpdateWeaponFramePacket(WeaponStats.AttackState.STANDING));
                         wasAiming = false;
                     }
 
@@ -280,7 +283,7 @@ public class ClientEvents {
                     if (Keybinds.THROW.isDown()) {
                         final Vec3 eyePosition = p.getEyePosition();
                         if (!wasThrowAiming)
-                            CombatChannel.INSTANCE.sendToServer(new UpdateWeaponFramePacket(WeaponStats.AttackState.THROW));
+                            PacketDistributor.sendToServer(new UpdateWeaponFramePacket(WeaponStats.AttackState.THROW));
                         wasThrowAiming = true;
                         //yeet!
                         if (mc.options.keyAttack.isDown() && mc.options.keyAttack.consumeClick()) {
@@ -292,7 +295,7 @@ public class ClientEvents {
                             } else if (coyoteTimeID >= 0) {
                                 loc = coyoteVector;
                             }
-                            CombatChannel.INSTANCE.sendToServer(new ThrowPacket(true, loc, QuiverDisplay.invIndex));
+                            PacketDistributor.sendToServer(new ThrowPacket(true, loc, QuiverDisplay.invIndex));
                             while (mc.options.keyAttack.consumeClick()) ;
                         }
                         if (mc.options.keyUse.isDown() && mc.options.keyUse.consumeClick()) {
@@ -304,11 +307,11 @@ public class ClientEvents {
                             } else if (coyoteTimeID >= 0) {
                                 loc = coyoteVector;
                             }
-                            CombatChannel.INSTANCE.sendToServer(new ThrowPacket(false, loc, QuiverDisplay.invIndex));
+                            PacketDistributor.sendToServer(new ThrowPacket(false, loc, QuiverDisplay.invIndex));
                             while (mc.options.keyUse.consumeClick()) ;
                         }
                     } else if (wasThrowAiming) {
-                        CombatChannel.INSTANCE.sendToServer(new UpdateWeaponFramePacket(WeaponStats.AttackState.STANDING));
+                        PacketDistributor.sendToServer(new UpdateWeaponFramePacket(WeaponStats.AttackState.STANDING));
                         wasThrowAiming = false;
                         //don't point them forward
                     }
@@ -322,15 +325,15 @@ public class ClientEvents {
                     //guard counter
                     if (mc.options.keyAttack.isDown() && sneakedTime > magicSneakTime && mc.options.keyAttack.consumeClick()) {
                         CombatUtils.setAttackType(p, WeaponStats.AttackState.GUARD_COUNTER);
-                        CombatChannel.INSTANCE.sendToServer(new HeavyPacket(true, WeaponStats.AttackState.GUARD_COUNTER));
-                        //CombatChannel.INSTANCE.sendToServer(new UpdateWeaponRenderPacket(false));
+                        PacketDistributor.sendToServer(new HeavyPacket(true, WeaponStats.AttackState.GUARD_COUNTER));
+                        //PacketDistributor.sendToServer(new UpdateWeaponRenderPacket(false));
                         sneakedTime = -99999;
                         lastUsedHandMain = true;
                     }
                     if (mc.options.keyUse.isDown() && sneakedTime > magicSneakTime && mc.options.keyUse.consumeClick()) {
                         CombatUtils.setAttackType(p, WeaponStats.AttackState.GUARD_COUNTER);
-                        CombatChannel.INSTANCE.sendToServer(new HeavyPacket(false, WeaponStats.AttackState.GUARD_COUNTER));
-                        //CombatChannel.INSTANCE.sendToServer(new UpdateWeaponRenderPacket(true));
+                        PacketDistributor.sendToServer(new HeavyPacket(false, WeaponStats.AttackState.GUARD_COUNTER));
+                        //PacketDistributor.sendToServer(new UpdateWeaponRenderPacket(true));
                         sneakedTime = -99999;
                         lastUsedHandMain = true;
                     }
@@ -358,7 +361,7 @@ public class ClientEvents {
                                     ChargingData.getCap(p).alterSpeed(p.getMainHandItem(), u.getUseSpeed());
                                     //manually send a processing packet to the server as this implementation will eat the left click
                                     if (!Keybinds.EVOKE.isDown())
-                                        CombatChannel.INSTANCE.sendToServer(new RequestSweepPacket(true, mc.crosshairPickEntity));
+                                        PacketDistributor.sendToServer(new RequestSweepPacket(true, mc.crosshairPickEntity));
                                 }
 //                                if (!mc.options.keyUse.isDown())
 //                                    mc.options.keyUse.setDown(p.isUsingItem());
@@ -375,13 +378,13 @@ public class ClientEvents {
                         mainUseTick = 0;
                     }
 //                    if (mc.options.keyJump.isDown() && sneakedTime > magicSneakTime && mc.options.keyJump.consumeClick()) {
-//                        CombatChannel.INSTANCE.sendToServer(new HeavyPacket(false, WeaponStats.SWEEPSTATE.SNEAKING));//FIXME
+//                        PacketDistributor.sendToServer(new HeavyPacket(false, WeaponStats.SWEEPSTATE.SNEAKING));//FIXME
 //                        sneakedTime = -99999;
 //                    }
 //                    if (mc.options.keySwapOffhand.isDown() && sneakedTime > 0 && mc.options.keySwapOffhand.consumeClick()) {
 //                        lastUsedHandMain = !lastUsedHandMain;
-//                        CombatChannel.INSTANCE.sendToServer(new UpdateWeaponRenderPacket(!lastUsedHandMain));
-//                        CombatChannel.INSTANCE.sendToServer(new UpdateWeaponRenderPacket(lastUsedHandMain, true, sneakedTime >= magicSneakTime, false, false));
+//                        PacketDistributor.sendToServer(new UpdateWeaponRenderPacket(!lastUsedHandMain));
+//                        PacketDistributor.sendToServer(new UpdateWeaponRenderPacket(lastUsedHandMain, true, sneakedTime >= magicSneakTime, false, false));
 //                    }
                 } else if (exhausted) {
                     evilKeySuppression(mc);
@@ -398,17 +401,17 @@ public class ClientEvents {
                 if (p.isShiftKeyDown() && StylishData.getCap(p).isCombatMode()) {
                     sneakedTime++;
                     if (sneakedTime == 1) {
-                        //CombatChannel.INSTANCE.sendToServer(new UpdateWeaponRenderPacket(lastUsedHandMain, FlyingWeaponEffect.WEAPON));
-                        CombatChannel.INSTANCE.sendToServer(new UpdateWeaponFramePacket(WeaponStats.AttackState.GUARD_COUNTER));
+                        //PacketDistributor.sendToServer(new UpdateWeaponRenderPacket(lastUsedHandMain, FlyingWeaponEffect.WEAPON));
+                        PacketDistributor.sendToServer(new UpdateWeaponFramePacket(WeaponStats.AttackState.GUARD_COUNTER));
                     }
                     if (sneakedTime == magicSneakTime) {
                         p.level().playSound(p, p.getX(), p.getY(), p.getZ(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.3f + WarDance.rand.nextFloat() * 0.5f, 0.75f + WarDance.rand.nextFloat() * 0.5f);
-                        //CombatChannel.INSTANCE.sendToServer(new UpdateWeaponRenderPacket(lastUsedHandMain, FlyingWeaponEffect.WEAPON, FlyingWeaponEffect.BIG_SHADOW));
+                        //PacketDistributor.sendToServer(new UpdateWeaponRenderPacket(lastUsedHandMain, FlyingWeaponEffect.WEAPON, FlyingWeaponEffect.BIG_SHADOW));
                     }
                 } else {
                     if (sneakedTime != 0) {
-                        CombatChannel.INSTANCE.sendToServer(new UpdateWeaponFramePacket(WeaponStats.AttackState.STANDING));
-                        //CombatChannel.INSTANCE.sendToServer(new UpdateWeaponRenderPacket(lastUsedHandMain, FlyingWeaponEffect.WEAPON));
+                        PacketDistributor.sendToServer(new UpdateWeaponFramePacket(WeaponStats.AttackState.STANDING));
+                        //PacketDistributor.sendToServer(new UpdateWeaponRenderPacket(lastUsedHandMain, FlyingWeaponEffect.WEAPON));
                     }
                     sneakedTime = 0;
                 }
@@ -461,13 +464,13 @@ public class ClientEvents {
 
     @SubscribeEvent
     public static void sweepSwing(PlayerInteractEvent.LeftClickEmpty e) {
-        Entity n = RaytraceHelper.INSTANCE.getEntityLookedAt(e.getEntity(), GeneralUtils.getAttributeValueHandSensitive(e.getEntity(), ForgeMod.ENTITY_REACH.get(), InteractionHand.MAIN_HAND));
+        Entity n = RaytraceHelper.INSTANCE.getEntityLookedAt(e.getEntity(), GeneralUtils.getAttributeValueHandSensitive(e.getEntity(), Attributes.ENTITY_INTERACTION_RANGE, InteractionHand.MAIN_HAND));
 //        if (n != null && e.getEntity().tickCount != lastAttackTick) {
-//            CombatChannel.INSTANCE.sendToServer(new RequestAttackPacket(true, n));
+//            PacketDistributor.sendToServer(new RequestAttackPacket(true, n));
 //            lastAttackTick = e.getEntity().tickCount;
 //        }
         if (lastSweepTick != e.getEntity().tickCount)
-            CombatChannel.INSTANCE.sendToServer(new RequestSweepPacket(true, n));
+            PacketDistributor.sendToServer(new RequestSweepPacket(true, n));
         lastSweepTick = e.getEntity().tickCount;
         lastUsedHandMain = true;
     }
@@ -480,20 +483,20 @@ public class ClientEvents {
         if (testingHand != null && !rightClick && GeneralConfig.dual && StylishData.getCap(e.getEntity()).isCombatMode()) {
             if (e.getHand() != testingHand) {
                 //cancel right click main hand
-                e.setCancellationResult(InteractionResult.PASS);
+                // RightClickEmpty is not cancellable in 1.21
                 return;
             }
         }
         if (!Keybinds.EVOKE.isDown() && !Keybinds.THROW.isDown() && !rightClick && GeneralConfig.dual && e.getHand() == InteractionHand.OFF_HAND && StylishData.getCap(e.getEntity()).isCombatMode() && specialHandleItem(e.getEntity(), e.getItemStack())) {
             rightClick = true;
-            Entity n = RaytraceHelper.INSTANCE.getEntityLookedAt(e.getEntity(), GeneralUtils.getAttributeValueHandSensitive(e.getEntity(), ForgeMod.ENTITY_REACH.get(), InteractionHand.OFF_HAND));
+            Entity n = RaytraceHelper.INSTANCE.getEntityLookedAt(e.getEntity(), GeneralUtils.getAttributeValueHandSensitive(e.getEntity(), Attributes.ENTITY_INTERACTION_RANGE, InteractionHand.OFF_HAND));
             e.getEntity().swing(InteractionHand.OFF_HAND, false);
             if (n != null && e.getEntity().tickCount != lastAttackTick) {
-                CombatChannel.INSTANCE.sendToServer(new RequestAttackPacket(false, n));//todo obsolete in favor of click actions
+                PacketDistributor.sendToServer(new RequestAttackPacket(false, n));//todo obsolete in favor of click actions
                 lastAttackTick = e.getEntity().tickCount;
             }
             if (lastSweepTick != e.getEntity().tickCount) {
-                CombatChannel.INSTANCE.sendToServer(new RequestSweepPacket(false, n));
+                PacketDistributor.sendToServer(new RequestSweepPacket(false, n));
                 CombatData.getCap(e.getEntity()).setOffhandCooldown(0);
             }
             lastSweepTick = e.getEntity().tickCount;
@@ -509,13 +512,13 @@ public class ClientEvents {
     public static void sweepSwingBlock(PlayerInteractEvent.LeftClickBlock e) {
         if (Minecraft.getInstance().gameMode.isDestroying()) return;
         float temp = CombatUtils.getCooledAttackStrength(e.getEntity(), InteractionHand.MAIN_HAND, 0.5f);
-        Entity n = RaytraceHelper.INSTANCE.getEntityLookedAt(e.getEntity(), GeneralUtils.getAttributeValueHandSensitive(e.getEntity(), ForgeMod.ENTITY_REACH.get(), InteractionHand.MAIN_HAND));
+        Entity n = RaytraceHelper.INSTANCE.getEntityLookedAt(e.getEntity(), GeneralUtils.getAttributeValueHandSensitive(e.getEntity(), Attributes.ENTITY_INTERACTION_RANGE, InteractionHand.MAIN_HAND));
         if (n != null && e.getEntity().tickCount != lastAttackTick) {
-            CombatChannel.INSTANCE.sendToServer(new RequestAttackPacket(true, n));
+            PacketDistributor.sendToServer(new RequestAttackPacket(true, n));
             lastAttackTick = e.getEntity().tickCount;
         }
         if (lastSweepTick != e.getEntity().tickCount)
-            CombatChannel.INSTANCE.sendToServer(new RequestSweepPacket(true, n));
+            PacketDistributor.sendToServer(new RequestSweepPacket(true, n));
         lastSweepTick = e.getEntity().tickCount;
         lastUsedHandMain = true;
     }
@@ -531,21 +534,21 @@ public class ClientEvents {
             if ((testingHand != null || e.getHand() == InteractionHand.MAIN_HAND) && e.getHand() != testingHand && WeaponStats.isCombatItem(e.getEntity(), e.getItemStack())) {// && testingHand == InteractionHand.MAIN_HAND
                 //cancel right click main hand
                 e.setCanceled(true);
-                e.setCancellationResult(InteractionResult.PASS);
+                // RightClickEmpty is not cancellable in 1.21
                 return;
             }
         }
         if (!Keybinds.EVOKE.isDown() && !Keybinds.THROW.isDown() && GeneralConfig.dual && e.getHand() == InteractionHand.OFF_HAND && StylishData.getCap(e.getEntity()).isCombatMode() && specialHandleItem(e.getEntity(), e.getItemStack())) {
             if (!rightClick) {
                 rightClick = true;
-                Entity n = RaytraceHelper.INSTANCE.getEntityLookedAt(e.getEntity(), GeneralUtils.getAttributeValueHandSensitive(e.getEntity(), ForgeMod.ENTITY_REACH.get(), InteractionHand.OFF_HAND));
+                Entity n = RaytraceHelper.INSTANCE.getEntityLookedAt(e.getEntity(), GeneralUtils.getAttributeValueHandSensitive(e.getEntity(), Attributes.ENTITY_INTERACTION_RANGE, InteractionHand.OFF_HAND));
                 e.getEntity().swing(InteractionHand.OFF_HAND, false);
                 if (n != null && e.getEntity().tickCount != lastAttackTick) {
-                    CombatChannel.INSTANCE.sendToServer(new RequestAttackPacket(false, n));
+                    PacketDistributor.sendToServer(new RequestAttackPacket(false, n));
                     lastAttackTick = e.getEntity().tickCount;
                 }
                 if (lastSweepTick != e.getEntity().tickCount) {
-                    CombatChannel.INSTANCE.sendToServer(new RequestSweepPacket(false, n));
+                    PacketDistributor.sendToServer(new RequestSweepPacket(false, n));
                     CombatData.getCap(e.getEntity()).setOffhandCooldown(0);
                 }
                 lastSweepTick = e.getEntity().tickCount;
@@ -553,7 +556,7 @@ public class ClientEvents {
             }
 
             e.setCanceled(true);
-            e.setCancellationResult(InteractionResult.PASS);
+            // RightClickEmpty is not cancellable in 1.21
             return;
         }
     }
@@ -566,20 +569,20 @@ public class ClientEvents {
         if (GeneralConfig.dual && StylishData.getCap(e.getEntity()).isCombatMode()) {
             if (testingHand != null && e.getHand() != testingHand) {
                 e.setCanceled(true);
-                e.setCancellationResult(InteractionResult.PASS);
+                // RightClickEmpty is not cancellable in 1.21
                 return;
             }
         }
         if (!Keybinds.EVOKE.isDown() && !Keybinds.THROW.isDown() && !rightClick && GeneralConfig.dual && e.getHand() == InteractionHand.OFF_HAND && StylishData.getCap(e.getEntity()).isCombatMode() && specialHandleItem(e.getEntity(), e.getItemStack())) {
             rightClick = true;
-            Entity n = RaytraceHelper.INSTANCE.getEntityLookedAt(e.getEntity(), GeneralUtils.getAttributeValueHandSensitive(e.getEntity(), ForgeMod.ENTITY_REACH.get(), InteractionHand.OFF_HAND));
+            Entity n = RaytraceHelper.INSTANCE.getEntityLookedAt(e.getEntity(), GeneralUtils.getAttributeValueHandSensitive(e.getEntity(), Attributes.ENTITY_INTERACTION_RANGE, InteractionHand.OFF_HAND));
             e.getEntity().swing(InteractionHand.OFF_HAND, false);
             if (n != null && e.getEntity().tickCount != lastAttackTick) {
-                CombatChannel.INSTANCE.sendToServer(new RequestAttackPacket(false, n));
+                PacketDistributor.sendToServer(new RequestAttackPacket(false, n));
                 lastAttackTick = e.getEntity().tickCount;
             }
             if (lastSweepTick != e.getEntity().tickCount) {
-                CombatChannel.INSTANCE.sendToServer(new RequestSweepPacket(false, n));
+                PacketDistributor.sendToServer(new RequestSweepPacket(false, n));
                 CombatData.getCap(e.getEntity()).setOffhandCooldown(0);
             }
             lastSweepTick = e.getEntity().tickCount;
@@ -595,28 +598,28 @@ public class ClientEvents {
         if (GeneralConfig.dual && StylishData.getCap(e.getEntity()).isCombatMode()) {
             if (testingHand != null && e.getHand() != testingHand && testingHand == InteractionHand.MAIN_HAND) {//extra check for doors and stuff
                 e.setCanceled(true);
-                e.setCancellationResult(InteractionResult.PASS);
+                // RightClickEmpty is not cancellable in 1.21
                 return;
             }
         }
         if (!Keybinds.EVOKE.isDown() && !Keybinds.THROW.isDown() && GeneralConfig.dual && e.getHand() == InteractionHand.OFF_HAND && StylishData.getCap(e.getEntity()).isCombatMode() && specialHandleItem(e.getEntity(), e.getItemStack())) {
             if (!rightClick) {
                 rightClick = true;
-                Entity n = RaytraceHelper.INSTANCE.getEntityLookedAt(e.getEntity(), GeneralUtils.getAttributeValueHandSensitive(e.getEntity(), ForgeMod.ENTITY_REACH.get(), InteractionHand.OFF_HAND) - (e.getItemStack().isEmpty() ? 1 : 0));
+                Entity n = RaytraceHelper.INSTANCE.getEntityLookedAt(e.getEntity(), GeneralUtils.getAttributeValueHandSensitive(e.getEntity(), Attributes.ENTITY_INTERACTION_RANGE, InteractionHand.OFF_HAND) - (e.getItemStack().isEmpty() ? 1 : 0));
                 e.getEntity().swing(InteractionHand.OFF_HAND, false);
                 if (n != null && e.getEntity().tickCount != lastAttackTick) {
-                    CombatChannel.INSTANCE.sendToServer(new RequestAttackPacket(false, n));
+                    PacketDistributor.sendToServer(new RequestAttackPacket(false, n));
                     lastAttackTick = e.getEntity().tickCount;
                 }
                 if (lastSweepTick != e.getEntity().tickCount) {
-                    CombatChannel.INSTANCE.sendToServer(new RequestSweepPacket(false, n));
+                    PacketDistributor.sendToServer(new RequestSweepPacket(false, n));
                     CombatData.getCap(e.getEntity()).setOffhandCooldown(0);
                 }
                 lastSweepTick = e.getEntity().tickCount;
                 lastUsedHandMain = false;
             }
             e.setCanceled(true);
-            e.setCancellationResult(InteractionResult.PASS);
+            // RightClickEmpty is not cancellable in 1.21
             return;
         }
     }
@@ -673,7 +676,7 @@ public class ClientEvents {
         boolean hasUseAction = sweepInfo != null && sweepInfo.getInteractionType() == WeaponInteractions.WeaponInteraction.InteractionType.USE;
 
         if (hasUseAction) {
-            CombatChannel.INSTANCE.sendToServer(new RequestSweepPacket(intendedHand == InteractionHand.MAIN_HAND, null));
+            PacketDistributor.sendToServer(new RequestSweepPacket(intendedHand == InteractionHand.MAIN_HAND, null));
 
             // Still allow vanilla use to start on client for instant feedback
             // but prevent attack pipeline from running
@@ -686,10 +689,10 @@ public class ClientEvents {
             event.setSwingHand(false);             // we'll swing ourselves
 
             // Your existing logic
-            Entity target = RaytraceHelper.INSTANCE.getEntityLookedAt(mc.player, mc.player.getAttributeValue(ForgeMod.ENTITY_REACH.get()));
+            Entity target = RaytraceHelper.INSTANCE.getEntityLookedAt(mc.player, mc.player.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE));
 
 //            if (target != null) {
-//                CombatChannel.INSTANCE.sendToServer(new RequestAttackPacket(
+//                PacketDistributor.sendToServer(new RequestAttackPacket(
 //                        intendedHand == InteractionHand.MAIN_HAND,
 //                        target.getId()
 //                ));

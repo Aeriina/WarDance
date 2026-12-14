@@ -65,7 +65,7 @@ public class FearEntity extends Entity implements ITetherAnchor {
     }
 
     @Override
-    protected void defineSynchedData() {
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
 
     }
 
@@ -82,7 +82,7 @@ public class FearEntity extends Entity implements ITetherAnchor {
                 move(MoverType.SELF, new Vec3((x + WarDance.rand.nextFloat() - 0.5) * 0.05, (y + WarDance.rand.nextFloat() - 0.5) * 0.05, (z + WarDance.rand.nextFloat() - 0.5) * 0.05));
                 markHurt();
                 float rotate = GeneralUtils.deg((float) Mth.atan2(x, z));
-                if (!wuss.hasEffect(FootworkEffects.FEAR.get()))
+                if (!wuss.hasEffect(FootworkEffects.FEAR))
                     removeAfterChangingDimensions();
                 setYRot(-rotate);
                 wuss.setYRot(-rotate);

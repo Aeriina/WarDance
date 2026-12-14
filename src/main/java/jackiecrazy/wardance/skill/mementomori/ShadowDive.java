@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.skill.mementomori;
+import jackiecrazy.wardance.skill.Skill;
 
 import jackiecrazy.footwork.capability.goal.GoalCapabilityProvider;
 import jackiecrazy.footwork.utils.GeneralUtils;
@@ -11,27 +12,27 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 public class ShadowDive extends MementoMori {
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
-        if (procPoint instanceof LivingDamageEvent lde && state == STATE.INACTIVE && lde.getEntity() == caster && procPoint.getPhase() == EventPriority.LOWEST) {
+        if (procPoint instanceof LivingDamageEvent.Pre lde && state == STATE.INACTIVE && lde.getEntity() == caster && Skill.getPhase(procPoint) == EventPriority.LOWEST) {
             final float threshold = caster.getHealth() / SkillUtils.getSkillEffectiveness(caster) * 0.25f;
-            if (lde.getAmount() > threshold) {
+            if (lde.getNewDamage() > threshold) {
                 final int duration = (int) (160 * SkillUtils.getSkillEffectiveness(caster));
                 activate(caster, duration / 20f);
-                lde.setAmount(threshold);
+                lde.setNewDamage(threshold);
                 caster.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, duration));
                 caster.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, duration));
                 SkillUtils.createCloud(caster.level(), caster, caster.getX(), caster.getY(), caster.getZ(), 7, ParticleTypes.LARGE_SMOKE);
             }
         }
-        if (procPoint instanceof LivingAttackEvent lde && state == STATE.ACTIVE && lde.getEntity() == target && procPoint.getPhase() == EventPriority.HIGHEST && !stats.isCondition()) {
+        if (procPoint instanceof LivingIncomingDamageEvent lde && state == STATE.ACTIVE && lde.getEntity() == target && Skill.getPhase(procPoint) == EventPriority.HIGHEST && !stats.isCondition()) {
             stats.flagCondition(true);
             SkillUtils.createCloud(caster.level(), caster, caster.getX(), caster.getY(), caster.getZ(), 7, ParticleTypes.ANGRY_VILLAGER);
             for (LivingEntity e : caster.level().getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(40), (a) -> TargetingUtils.isHostile(a, caster))) {

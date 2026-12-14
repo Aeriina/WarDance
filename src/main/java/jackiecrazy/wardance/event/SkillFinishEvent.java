@@ -2,8 +2,7 @@ package jackiecrazy.wardance.event;
 
 import jackiecrazy.wardance.skill.Skill;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.eventbus.api.Cancelable;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
 
 public class SkillFinishEvent extends LivingEvent {
     private final Skill s;

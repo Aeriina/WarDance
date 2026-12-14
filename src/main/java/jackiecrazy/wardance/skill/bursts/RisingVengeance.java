@@ -28,9 +28,9 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 import javax.annotation.Nonnull;
 import java.util.HashSet;
@@ -38,7 +38,7 @@ import java.util.List;
 import java.util.UUID;
 
 public class RisingVengeance extends Skill {
-    private static final AttributeModifier moveDown = new AttributeModifier(UUID.fromString("a2124c38-73e3-4551-9df4-e06e117600c1"), "final strike speed penalty", -0.6, AttributeModifier.Operation.MULTIPLY_TOTAL);
+    private static final AttributeModifier moveDown = new AttributeModifier(SkillUtils.uuidToId(UUID.fromString("a2124c38-73e3-4551-9df4-e06e117600c1")), -0.6, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     final List<MotionFrame> FORWARD = List.of(
             new MotionFrame(new Vec3(0, 0, 1), new Vec3(0, 0, -1)),
             new MotionFrame(new Vec3(0, 0, 1), new Vec3(0, 0, 0.5)));
@@ -98,7 +98,7 @@ public class RisingVengeance extends Skill {
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
         //nothing else matters
-        if (procPoint instanceof LivingAttackEvent le) {
+        if (procPoint instanceof LivingIncomingDamageEvent le) {
             if (le.getEntity() == caster && state == STATE.ACTIVE && !stats.getTargets().contains(le.getSource().getEntity())) {//attacked while active, ignore and act as if parried
                 MobilityUtils.knockBack(target, caster, 1, true, true);
                 le.setCanceled(true);
@@ -116,7 +116,7 @@ public class RisingVengeance extends Skill {
                 de.setCanceled(true);
             if (procPoint instanceof KickEvent de)
                 de.setCanceled(true);
-            if (procPoint instanceof PlayInteractionEvent.Pre e && e.getPhase() == EventPriority.HIGHEST) {
+            if (procPoint instanceof PlayInteractionEvent.Pre e && Skill.getPhase(e) == EventPriority.HIGHEST) {
                 if (FlyingWeaponData.getCap(caster).getExtraWeapons("guardian").isEmpty()) {
                     markUsed(caster);
                     return;

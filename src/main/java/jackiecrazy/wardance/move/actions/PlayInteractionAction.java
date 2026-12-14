@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.move.actions;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 
 import jackiecrazy.footwork.move.action.Action;
 import jackiecrazy.footwork.move.argument.Argument;
@@ -13,7 +14,6 @@ import jackiecrazy.wardance.utils.CombatUtils;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.ForgeMod;
 
 public class PlayInteractionAction extends Action {
     private WeaponStats.AttackState move_state;
@@ -48,9 +48,9 @@ public class PlayInteractionAction extends Action {
                     FlyingWeaponData.getCap(performer).getWeapon(hand).ifPresent(FlyingWeaponEntity::clearPath);
                 FlyingWeaponData.getCap(performer).forceRefreshWeapons();
                 if (interaction != null)
-                    CombatUtils.processWeaponInteraction(performer, null, hand, performer.getAttributeValue(ForgeMod.ENTITY_REACH.get()), move_state, interaction);
+                    CombatUtils.processWeaponInteraction(performer, null, hand, performer.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE), move_state, interaction);
                 else
-                    CombatUtils.processWeaponInteraction(performer, null, hand, performer.getAttributeValue(ForgeMod.ENTITY_REACH.get()));
+                    CombatUtils.processWeaponInteraction(performer, null, hand, performer.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE));
             } catch (Exception ex) {
                 ex.printStackTrace();
             } finally {

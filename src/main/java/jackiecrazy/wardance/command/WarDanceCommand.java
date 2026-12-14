@@ -29,7 +29,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 public class WarDanceCommand {
 
@@ -179,7 +179,7 @@ public class WarDanceCommand {
         }
         ItemStack give = new ItemStack(WarItems.MANUAL.get());
         if (player.getMainHandItem().getItem() == Items.WRITTEN_BOOK)
-            give.setTag(player.getMainHandItem().getOrCreateTag().copy());
+            give.applyComponents(player.getMainHandItem().getComponents());
         ManualItem.setSkill(give, CasterData.getCap(player).getEquippedSkillsAndStyle());
         ManualItem.setAutoLearn(give, autoLearn);
         player.addItem(give);
@@ -337,7 +337,7 @@ public class WarDanceCommand {
     private static int grandmaster(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         Player player = EntityArgument.getPlayer(ctx, "player");
         final boolean enabled = BoolArgumentType.getBool(ctx, "enabled");
-        for (RegistryObject<Skill> s:WarSkills.SKILLS.getEntries())
+        for (DeferredHolder<Skill, ? extends Skill> s : WarSkills.SKILLS.getEntries())
             CasterData.getCap(player).setSkillSelectable(s.get(), enabled);
         ctx.getSource().sendSuccess(() -> Component.translatable("wardance.command.allSkill" + (enabled), player.getDisplayName()), false);
         return Command.SINGLE_SUCCESS;

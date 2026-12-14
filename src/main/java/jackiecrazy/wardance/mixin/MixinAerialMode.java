@@ -44,7 +44,7 @@ public abstract class MixinAerialMode {
 //        if (horizBlocked) {
 //            //something stopped the mob from moving, run a custom event for skills
 //            CollisionEvent ce = new CollisionEvent((Entity)(Object) this, orig, collided);
-//            MinecraftForge.EVENT_BUS.post(ce);
+//            NeoForge.EVENT_BUS.post(ce);
 //        }
         if (!level.isClientSide() || !(instance instanceof Player)) return collided;
         return ClientAerialHandler.handleCollisions(instance, orig, collided);

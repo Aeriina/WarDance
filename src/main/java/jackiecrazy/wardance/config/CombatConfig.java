@@ -2,19 +2,20 @@ package jackiecrazy.wardance.config;
 
 import jackiecrazy.wardance.WarDance;
 import jackiecrazy.wardance.utils.CombatUtils;
-import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.Arrays;
 import java.util.List;
 
-@Mod.EventBusSubscriber(modid = WarDance.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = WarDance.MODID, bus = EventBusSubscriber.Bus.MOD)
 public class CombatConfig {
     public static final CombatConfig CONFIG;
-    public static final ForgeConfigSpec CONFIG_SPEC;
+    public static final ModConfigSpec CONFIG_SPEC;
     private static final String[] MOBS = {
             "minecraft:bat, -1.0, 1.0",
             "minecraft:bee, -1.0, 1.0",
@@ -452,33 +453,33 @@ public class CombatConfig {
     public static float kbNerf;
 
     static {
-        final Pair<CombatConfig, ForgeConfigSpec> specPair = new ForgeConfigSpec.Builder().configure(CombatConfig::new);
+        final Pair<CombatConfig, ModConfigSpec> specPair = new ModConfigSpec.Builder().configure(CombatConfig::new);
         CONFIG = specPair.getLeft();
         CONFIG_SPEC = specPair.getRight();
     }
 
-    private final ForgeConfigSpec.DoubleValue _posturePerProjectile;
-    private final ForgeConfigSpec.DoubleValue _defaultMultiplierPostureMob;
-    private final ForgeConfigSpec.DoubleValue _defaultMultiplierPostureDefend;
-    private final ForgeConfigSpec.DoubleValue _defaultMultiplierPostureAttack;
-    private final ForgeConfigSpec.IntValue _rollTime, _perfectRollTime;
-    private final ForgeConfigSpec.IntValue _rollCooldown;
-    private final ForgeConfigSpec.BooleanValue _dodge;
-    private final ForgeConfigSpec.IntValue _parryTime;
-    private final ForgeConfigSpec.IntValue _parryCD;
-    private final ForgeConfigSpec.IntValue _foodCool;
-    private final ForgeConfigSpec.IntValue _adrenaline;
-    private final ForgeConfigSpec.DoubleValue _mobParryChanceWeapon;
-    private final ForgeConfigSpec.DoubleValue _mobParryChanceShield;
-    private final ForgeConfigSpec.DoubleValue _mobDeflectChance;
-    private final ForgeConfigSpec.DoubleValue _mobScaler;
-    private final ForgeConfigSpec.IntValue _staggerDuration;
-    private final ForgeConfigSpec.IntValue _knockdownDuration, _knockdownDurationPlayer;
-    private final ForgeConfigSpec.DoubleValue _unstagger, _stun;
-    private final ForgeConfigSpec.DoubleValue _knockbackNerf;
-    private final ForgeConfigSpec.ConfigValue<List<? extends String>> _customProjectile;
+    private final ModConfigSpec.DoubleValue _posturePerProjectile;
+    private final ModConfigSpec.DoubleValue _defaultMultiplierPostureMob;
+    private final ModConfigSpec.DoubleValue _defaultMultiplierPostureDefend;
+    private final ModConfigSpec.DoubleValue _defaultMultiplierPostureAttack;
+    private final ModConfigSpec.IntValue _rollTime, _perfectRollTime;
+    private final ModConfigSpec.IntValue _rollCooldown;
+    private final ModConfigSpec.BooleanValue _dodge;
+    private final ModConfigSpec.IntValue _parryTime;
+    private final ModConfigSpec.IntValue _parryCD;
+    private final ModConfigSpec.IntValue _foodCool;
+    private final ModConfigSpec.IntValue _adrenaline;
+    private final ModConfigSpec.DoubleValue _mobParryChanceWeapon;
+    private final ModConfigSpec.DoubleValue _mobParryChanceShield;
+    private final ModConfigSpec.DoubleValue _mobDeflectChance;
+    private final ModConfigSpec.DoubleValue _mobScaler;
+    private final ModConfigSpec.IntValue _staggerDuration;
+    private final ModConfigSpec.IntValue _knockdownDuration, _knockdownDurationPlayer;
+    private final ModConfigSpec.DoubleValue _unstagger, _stun;
+    private final ModConfigSpec.DoubleValue _knockbackNerf;
+    private final ModConfigSpec.ConfigValue<List<? extends String>> _customProjectile;
 
-    public CombatConfig(ForgeConfigSpec.Builder b) {
+    public CombatConfig(ModConfigSpec.Builder b) {
         //feature toggle, resource, defense, compat, stealth, lists
         b.push("parrying");
         _parryTime = b.translation("wardance.config.sneakParry").comment("you parry attacks for this many seconds after RELEASING your sneak button. 0 to disable parrying.").defineInRange("parry time", 10, 0, Integer.MAX_VALUE);
@@ -542,7 +543,12 @@ public class CombatConfig {
     }
 
     @SubscribeEvent
-    public static void loadConfig(ModConfigEvent e) {
+    public static void onConfigLoad(ModConfigEvent.Loading e) { loadConfig(e); }
+
+    @SubscribeEvent
+    public static void onConfigReload(ModConfigEvent.Reloading e) { loadConfig(e); }
+
+    private static void loadConfig(ModConfigEvent e) {
         if (e.getConfig().getSpec() == CONFIG_SPEC) {
             if (GeneralConfig.debug)
                 WarDance.LOGGER.debug("loading combat config!");

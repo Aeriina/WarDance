@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.skill.styles.two;
+import jackiecrazy.wardance.skill.Skill;
 
 import jackiecrazy.footwork.capability.stylish.StylishData;
 import jackiecrazy.footwork.event.StunEvent;
@@ -14,18 +15,19 @@ import jackiecrazy.wardance.registries.WarSkills;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 
 import java.awt.*;
 import java.util.HashSet;
 
-import static net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.FORGE;
+import static net.neoforged.fml.common.EventBusSubscriber.Bus.GAME;
 
-@Mod.EventBusSubscriber(modid = WarDance.MODID, bus = FORGE)
+@EventBusSubscriber(modid = WarDance.MODID)
 public class Timberfall extends WarCry {
     private static final Color c = new Color(71, 48, 9);
     private final HashSet<String> tag = makeTag("chant", ProcPoints.melee, ProcPoints.modify_crit, ProcPoints.on_hurt, ProcPoints.attack_might, ProcPoints.on_being_hurt, ProcPoints.recharge_time, ProcPoints.recharge_sleep);
@@ -33,7 +35,7 @@ public class Timberfall extends WarCry {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void targeted(LivingChangeTargetEvent e) {
-        LivingEntity target = e.getNewTarget();
+        LivingEntity target = e.getNewAboutToBeSetTarget();
         if (target != null && e.getEntity() instanceof Mob m && m.getTarget() != target && CasterData.getCap(target).isSkillEquipped(WarSkills.TIMBERFALL.get())){
             plantTree(target);
         }
@@ -74,7 +76,7 @@ public class Timberfall extends WarCry {
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
-        if (procPoint.getPhase() != EventPriority.LOWEST) return;
+        if (Skill.getPhase(procPoint) != EventPriority.LOWEST) return;
         if (procPoint instanceof StunEvent cpe && state == STATE.ACTIVE && cpe.getEntity() == target) {
             plantTree(caster);
         } else if (procPoint instanceof SkillCastEvent sce && sce.getEntity() == caster) {

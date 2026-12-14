@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.client.hud;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -16,14 +17,16 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.client.gui.overlay.ForgeGui;
-import net.minecraftforge.client.gui.overlay.IGuiOverlay;
-import net.minecraftforge.common.ForgeMod;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.gui.LayeredDraw;
 
-public class OffhandCooldownDisplay implements IGuiOverlay {
-    private static final ResourceLocation GUI_ICONS_LOCATION = new ResourceLocation("textures/gui/icons.png");
+public class OffhandCooldownDisplay implements LayeredDraw.Layer {
+    private static final ResourceLocation GUI_ICONS_LOCATION = ResourceLocation.parse("textures/gui/icons.png");
     @Override
-    public void render(ForgeGui gui, GuiGraphics guiGraphics, float partialTick, int width, int height) {
+    public void render(GuiGraphics guiGraphics, DeltaTracker deltaTracker) {
+        float partialTick = deltaTracker.getGameTimeDeltaPartialTick(true);
+        int width = guiGraphics.guiWidth();
+        int height = guiGraphics.guiHeight();
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
         RenderSystem.setShaderTexture(0, GUI_ICONS_LOCATION);
@@ -64,7 +67,7 @@ public class OffhandCooldownDisplay implements IGuiOverlay {
             float cooldown = CombatUtils.getCooledAttackStrength(player, InteractionHand.OFF_HAND, 0f);
             boolean hyperspeed = false;
 
-            Entity off= RaytraceHelper.INSTANCE.getCameraMouseOverEntity(mc, GeneralUtils.getAttributeValueHandSensitive(player, ForgeMod.ENTITY_REACH.get(), InteractionHand.OFF_HAND));
+            Entity off= RaytraceHelper.INSTANCE.getCameraMouseOverEntity(mc, GeneralUtils.getAttributeValueHandSensitive(player, Attributes.ENTITY_INTERACTION_RANGE, InteractionHand.OFF_HAND));
             if (off != null && cooldown >= 1.0F) {
                 hyperspeed = CombatUtils.getCooldownPeriod(player, InteractionHand.OFF_HAND) > 5.0F;
                 hyperspeed = hyperspeed & off.isAlive();

@@ -6,9 +6,9 @@ import jackiecrazy.footwork.utils.StealthUtils;
 import jackiecrazy.wardance.skill.*;
 import jackiecrazy.wardance.utils.ReworkConstants;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.event.entity.ProjectileImpactEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 import javax.annotation.Nonnull;
 import java.util.HashSet;
@@ -42,10 +42,10 @@ apathy: your max spirit is 4, your spirit instantly refills after cooldown, you 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
         if (state==STATE.COOLING) return;
-        if (procPoint instanceof ProjectileImpactEvent pie && procPoint.getPhase()== EventPriority.HIGHEST && pie.getProjectile().getOwner()==caster) {
+        if (procPoint instanceof ProjectileImpactEvent pie && Skill.getPhase(procPoint)== EventPriority.HIGHEST && pie.getProjectile().getOwner()==caster) {
             CombatData.getCap(caster).addSpirit(ReworkConstants.SPIRIT_QI);
             markUsed(caster, true);
-        } else if (procPoint instanceof EntityAwarenessEvent.Attack eae && eae.getAttacker() == caster && procPoint.getPhase() == EventPriority.LOWEST) {
+        } else if (procPoint instanceof EntityAwarenessEvent.Attack eae && eae.getAttacker() == caster && Skill.getPhase(procPoint) == EventPriority.LOWEST) {
             if (eae.getAwareness() != StealthUtils.Awareness.ALERT) {
                 CombatData.getCap(caster).addSpirit(ReworkConstants.SPIRIT_QI);
                 markUsed(caster, true);

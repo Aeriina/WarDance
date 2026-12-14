@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.skill.mementomori;
+import jackiecrazy.wardance.skill.Skill;
 
 import jackiecrazy.footwork.api.FootworkDamageArchetype;
 import jackiecrazy.footwork.capability.resources.CombatData;
@@ -10,9 +11,9 @@ import jackiecrazy.wardance.event.PlayInteractionEvent;
 import jackiecrazy.wardance.skill.ProcPoints;
 import jackiecrazy.wardance.skill.SkillData;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 import java.util.HashSet;
 
@@ -53,13 +54,13 @@ public class PoundOfFlesh extends MementoMori {
             final float amount = caster.getMaxHealth() * 0.1f/stats.getEffectiveness();
             if(procPoint instanceof GainSpiritEvent gse)
                 gse.setQuantity(0);
-            if(procPoint instanceof PlayInteractionEvent.Pre pe && pe.getPhase()==EventPriority.HIGHEST)
+            if(procPoint instanceof PlayInteractionEvent.Pre pe && Skill.getPhase(pe)==EventPriority.HIGHEST)
                 CombatData.getCap(caster).recordDamage(amount);
-            if (procPoint instanceof MeleePostureEvent.Pre pe && pe.getAttacker()==caster && procPoint.getPhase() == EventPriority.HIGHEST) {
+            if (procPoint instanceof MeleePostureEvent.Pre pe && pe.getAttacker()==caster && Skill.getPhase(procPoint) == EventPriority.HIGHEST) {
                 pe.setPostureConsumption(pe.getPostureConsumption() + CombatData.getCap(target).getMaxPosture() * 0.07f * stats.getEffectiveness());
             }
-            if (procPoint instanceof LivingHurtEvent lhe && procPoint.getPhase() == EventPriority.HIGHEST && lhe.getEntity() != caster && (!(lhe.getSource() instanceof CombatDamageSource cds) || cds.getSkillUsed() != this)) {
-                lhe.setAmount(lhe.getAmount() + GeneralUtils.getActualHealth(target) * 0.07f * stats.getEffectiveness());
+            if (procPoint instanceof LivingDamageEvent.Pre lhe && Skill.getPhase(procPoint) == EventPriority.HIGHEST && lhe.getEntity() != caster && (!(lhe.getSource() instanceof CombatDamageSource cds) || cds.getSkillUsed() != this)) {
+                lhe.setNewDamage(lhe.getNewDamage() + GeneralUtils.getActualHealth(target) * 0.07f * stats.getEffectiveness());
             }
         }
     }

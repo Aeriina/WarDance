@@ -21,7 +21,7 @@ public class Doppelsoldner extends SkillStyle {
 
     @Override
     public boolean equippedTick(LivingEntity caster, SkillData stats) {
-        SkillUtils.modifyAttribute(caster, Attributes.ATTACK_SPEED, uid, StylishData.getCap(caster).isCombatMode() ? 0.4 * SkillUtils.getSkillEffectiveness(caster) : 0, AttributeModifier.Operation.ADDITION);
+        SkillUtils.modifyAttribute(caster, Attributes.ATTACK_SPEED, uid, StylishData.getCap(caster).isCombatMode() ? 0.4 * SkillUtils.getSkillEffectiveness(caster) : 0, AttributeModifier.Operation.ADD_VALUE);
         if (StylishData.getCap(caster).isCombatMode()) {
             CombatData.getCap(caster).setHandBind(InteractionHand.OFF_HAND, 60);
             CombatData.getCap(caster).tickProc("suppressOffhand", 60);
@@ -31,6 +31,6 @@ public class Doppelsoldner extends SkillStyle {
 
     @Override
     public void onUnequip(LivingEntity caster, SkillData stats) {
-        caster.getAttribute(Attributes.ATTACK_SPEED).removeModifier(uid);
+        caster.getAttribute(Attributes.ATTACK_SPEED).removeModifier(SkillUtils.uuidToId(uid));
     }
 }

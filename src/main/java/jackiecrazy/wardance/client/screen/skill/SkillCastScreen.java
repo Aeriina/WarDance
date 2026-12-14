@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.client.screen.skill;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -17,8 +18,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 import java.awt.*;
 import java.text.DecimalFormat;
@@ -29,7 +30,7 @@ import static jackiecrazy.wardance.client.RenderUtils.formatter_truncate;
 
 @OnlyIn(Dist.CLIENT)
 public class SkillCastScreen extends Screen {
-    private static final ResourceLocation radial = new ResourceLocation(WarDance.MODID, "textures/skill/radialhud.png");
+    private static final ResourceLocation radial = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "textures/skill/radialhud.png");
     private static final int[] fixedU = {
             200, 0, 200, 400, 400
     };
@@ -254,7 +255,7 @@ public class SkillCastScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double p_mouseScrolled_1_, double p_mouseScrolled_3_, double p_mouseScrolled_5_) {
+    public boolean mouseScrolled(double p_mouseScrolled_1_, double p_mouseScrolled_3_, double scrollX, double scrollY) {
         return false;
     }
 
@@ -298,6 +299,6 @@ public class SkillCastScreen extends Screen {
     protected void selectAndClose() {
         onClose();
         if (exIndex >= 0 && elements[exIndex] != null)
-            CombatChannel.INSTANCE.sendToServer(new SelectSkillPacket(exIndex));
+            PacketDistributor.sendToServer(new SelectSkillPacket(exIndex));
     }
 }

@@ -46,7 +46,7 @@ public class Animation extends WeaponInteractions.WeaponInteraction {
                     .setEffects(FlyingWeaponEffect.WEAPON, FlyingWeaponEffect.TRAIL)
                     .setHit(new HitInfo(1,1,1,true,false,1.5)
                                     .withKBDir(new Vec3(0,1,0)).setSpirit_multiplier(1.2).withHitEffects(
-                                            new HitEffects().setStall(20), false, true))))
+                                            new HitEffects() {{ stall = 20; }}, false, true))))
             ).asGroup();
 
     public List<MotionManager> getAnimations() {

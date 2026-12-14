@@ -12,10 +12,10 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -118,10 +118,10 @@ public class Judgment extends Skill {
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, @Nullable LivingEntity target) {
-        if (procPoint instanceof LivingDeathEvent && procPoint.getPhase() == EventPriority.HIGHEST && ((LivingDeathEvent) procPoint).getEntity() == target) {
+        if (procPoint instanceof LivingDeathEvent && Skill.getPhase(procPoint) == EventPriority.HIGHEST && ((LivingDeathEvent) procPoint).getEntity() == target) {
             //Marks.getCap(target).getActiveMark(this).ifPresent((a) -> CombatData.getCap(caster).addMight(a.getArbitraryFloat() * mightConsumption(caster) * 1.4f));
         }
-        if (procPoint instanceof LivingAttackEvent lae && lae.getEntity() == target) {
+        if (procPoint instanceof LivingIncomingDamageEvent lae && lae.getEntity() == target) {
             if (state == STATE.ACTIVE && lae.getSource() instanceof CombatDamageSource ds)
                 if(ds.canProcAutoEffects()) {
                     ds.bypassArmor().bypassMagic();

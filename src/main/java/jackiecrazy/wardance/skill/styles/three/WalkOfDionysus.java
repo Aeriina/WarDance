@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.skill.styles.three;
+import jackiecrazy.wardance.skill.Skill;
 
 import jackiecrazy.footwork.api.CombatDamageSource;
 import jackiecrazy.footwork.api.FootworkDamageArchetype;
@@ -14,8 +15,8 @@ import jackiecrazy.wardance.utils.SkillUtils;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 import org.jetbrains.annotations.Nullable;
 
 public class WalkOfDionysus extends SkillStyle {
@@ -37,7 +38,7 @@ public class WalkOfDionysus extends SkillStyle {
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, @Nullable LivingEntity target) {
-        if (procPoint instanceof StunEvent se && procPoint.getPhase() == EventPriority.HIGHEST) {
+        if (procPoint instanceof StunEvent se && Skill.getPhase(procPoint) == EventPriority.HIGHEST) {
             if (se.getEntity() == caster) {
                 se.setKnockdown(true);
                 fall(caster);

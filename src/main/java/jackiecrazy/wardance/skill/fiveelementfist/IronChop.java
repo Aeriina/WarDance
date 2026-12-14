@@ -1,4 +1,6 @@
 package jackiecrazy.wardance.skill.fiveelementfist;
+import jackiecrazy.wardance.skill.Skill;
+import net.neoforged.neoforge.common.util.TriState;
 
 import jackiecrazy.footwork.entity.flyingweapon.FlyingWeaponEffect;
 import jackiecrazy.footwork.move.motionframe.*;
@@ -17,9 +19,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -40,9 +42,9 @@ public class IronChop extends FiveElementFist {
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, @Nullable LivingEntity target) {
-        if (procPoint instanceof MeleePostureEvent.Block e && e.getEntity() == caster && procPoint.getPhase() == EventPriority.HIGHEST && stats.isCondition()) {
+        if (procPoint instanceof MeleePostureEvent.Block e && e.getEntity() == caster && Skill.getPhase(procPoint) == EventPriority.HIGHEST && stats.isCondition()) {
             e.setPostureConsumption(0);
-            e.setResult(Event.Result.ALLOW);
+            e.setResult(TriState.TRUE);
             if (caster.level() instanceof ServerLevel s)
                 for (int reps = 0; reps < 40; reps++) {
                     Vec3 startAt = caster.position().add((((caster.tickCount+reps) * 5) % caster.getBbWidth()) - caster.getBbWidth() / 2, (((caster.tickCount+reps) * 31) % caster.getBbHeight()), (((caster.tickCount+reps) * 17) % caster.getBbWidth()) - caster.getBbWidth() / 2);

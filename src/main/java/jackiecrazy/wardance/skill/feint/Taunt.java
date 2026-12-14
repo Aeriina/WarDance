@@ -19,8 +19,8 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.bus.api.Event;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -69,9 +69,9 @@ public class Taunt extends Skill {
             if (e.getAmount() > CombatData.getCap(caster).getPosture() && mark.getArbitraryFloat() >= 10 && e.getEntity() == caster)
                 completeChallenge(caster);
         }
-        if (procPoint instanceof LivingHurtEvent e && target != null && hasMark(target)) {
+        if (procPoint instanceof LivingDamageEvent.Pre e && target != null && hasMark(target)) {
             SkillData mark = getExistingMark(target);
-            e.setAmount(e.getAmount() * (1 + 0.15f * mark.getArbitraryFloat()));
+            e.setNewDamage(e.getNewDamage() * (1 + 0.15f * mark.getArbitraryFloat()));
         }
     }
 
@@ -109,7 +109,7 @@ public class Taunt extends Skill {
             sd.addArbitraryFloat(existing.getArbitraryFloat());
         }
         target.setLastHurtByMob(caster);
-        SkillUtils.modifyAttribute(target, Attributes.MOVEMENT_SPEED, TAUNT, 0.1 * sd.getArbitraryFloat() / sd.getEffectiveness(), AttributeModifier.Operation.MULTIPLY_TOTAL);
+        SkillUtils.modifyAttribute(target, Attributes.MOVEMENT_SPEED, TAUNT, 0.1 * sd.getArbitraryFloat() / sd.getEffectiveness(), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         if (target instanceof Mob mob) {
             mob.setTarget(caster);
             GoalCapabilityProvider.getCap(caster).ifPresent(a -> a.setForcedTarget(target));

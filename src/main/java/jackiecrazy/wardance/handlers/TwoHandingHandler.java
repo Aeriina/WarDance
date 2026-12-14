@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.handlers;
+import net.neoforged.neoforge.common.util.TriState;
 
 import jackiecrazy.footwork.capability.resources.CombatData;
 import jackiecrazy.wardance.WarDance;
@@ -15,18 +16,19 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
-@Mod.EventBusSubscriber(modid = WarDance.MODID)
+@EventBusSubscriber(modid = WarDance.MODID)
 public class TwoHandingHandler {
 
     public static final Function<Tuple<AttributeModifier, AttributeModifier>, AttributeModifier> MAIN = Tuple::getA;
@@ -43,9 +45,9 @@ public class TwoHandingHandler {
 
     public static void updateTwoHanding(LivingEntity e, ItemStack fromStack, ItemStack toStack) {
         for (InteractionHand hand : InteractionHand.values()) {
-            getStats(fromStack, hand).forEach((k, v) -> (hand==InteractionHand.MAIN_HAND?v.getA():v.getB()).forEach(am -> SkillUtils.removeAttribute(e, k, am)));
+            getStats(fromStack, hand).forEach((k, v) -> (hand==InteractionHand.MAIN_HAND?v.getA():v.getB()).forEach(am -> SkillUtils.removeAttribute(e, net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.wrapAsHolder(k), am)));
             if (WeaponStats.twoHandBonus(e, hand)) {
-                getStats(toStack, hand).forEach((k, v) -> (hand==InteractionHand.MAIN_HAND?v.getA():v.getB()).forEach(am -> SkillUtils.addAttribute(e, k, am)));
+                getStats(toStack, hand).forEach((k, v) -> (hand==InteractionHand.MAIN_HAND?v.getA():v.getB()).forEach(am -> SkillUtils.addAttribute(e, net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.wrapAsHolder(k), am)));
             }
         }
     }
@@ -77,7 +79,6 @@ public class TwoHandingHandler {
     @SubscribeEvent
     public static void no(PlayerInteractEvent.RightClickItem e) {
         if (e.getHand() == InteractionHand.OFF_HAND && WeaponStats.isTwoHanded(e.getEntity().getMainHandItem(), e.getEntity(), InteractionHand.MAIN_HAND)) {
-            e.setResult(Event.Result.DENY);
             e.setCanceled(true);
         }
     }
@@ -85,7 +86,6 @@ public class TwoHandingHandler {
     @SubscribeEvent
     public static void no(PlayerInteractEvent.RightClickBlock e) {
         if (e.getHand() == InteractionHand.OFF_HAND && WeaponStats.isTwoHanded(e.getEntity().getMainHandItem(), e.getEntity(), InteractionHand.MAIN_HAND)) {
-            e.setResult(Event.Result.DENY);
             e.setCanceled(true);
         }
     }
@@ -93,7 +93,6 @@ public class TwoHandingHandler {
     @SubscribeEvent
     public static void no(PlayerInteractEvent.EntityInteract e) {
         if (e.getHand() == InteractionHand.OFF_HAND && WeaponStats.isTwoHanded(e.getEntity().getMainHandItem(), e.getEntity(), InteractionHand.MAIN_HAND)) {
-            e.setResult(Event.Result.DENY);
             e.setCanceled(true);
         }
     }
@@ -101,7 +100,6 @@ public class TwoHandingHandler {
     @SubscribeEvent
     public static void no(PlayerInteractEvent.EntityInteractSpecific e) {
         if (e.getHand() == InteractionHand.OFF_HAND && WeaponStats.isTwoHanded(e.getEntity().getMainHandItem(), e.getEntity(), InteractionHand.MAIN_HAND)) {
-            e.setResult(Event.Result.DENY);
             e.setCanceled(true);
         }
     }

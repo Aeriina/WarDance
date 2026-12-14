@@ -11,15 +11,15 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.bus.api.Event;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
 import java.util.UUID;
 
 public class Pounce extends Skill {
-    private static final AttributeModifier less = new AttributeModifier(UUID.fromString("eba24c38-73e3-4551-9df4-e06e117699c1"), "pounce debuff", -0.5, AttributeModifier.Operation.MULTIPLY_TOTAL);
+    private static final AttributeModifier less = new AttributeModifier(SkillUtils.uuidToId(UUID.fromString("eba24c38-73e3-4551-9df4-e06e117699c1")), -0.5, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
     @Override
     public HashSet<String> getTags() {
@@ -34,7 +34,7 @@ public class Pounce extends Skill {
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, @Nullable LivingEntity target) {
-        if (procPoint instanceof LivingAttackEvent lae && lae.getEntity() == target && lae.getSource() instanceof CombatDamageSource cds && caster.getAttribute(Attributes.ATTACK_DAMAGE).hasModifier(less)) {
+        if (procPoint instanceof LivingIncomingDamageEvent lae && lae.getEntity() == target && lae.getSource() instanceof CombatDamageSource cds && caster.getAttribute(Attributes.ATTACK_DAMAGE).hasModifier(less.id())) {
             //pounce attack, mark as skill
             cds.setSkillUsed(this);
             cds.setProcSkillEffects(true);

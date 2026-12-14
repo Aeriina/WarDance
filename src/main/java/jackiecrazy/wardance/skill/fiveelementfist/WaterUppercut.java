@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.skill.fiveelementfist;
+import jackiecrazy.wardance.skill.Skill;
 
 import jackiecrazy.footwork.entity.flyingweapon.FlyingWeaponEffect;
 import jackiecrazy.footwork.event.EntityAwarenessEvent;
@@ -13,9 +14,9 @@ import jackiecrazy.wardance.utils.CombatUtils;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -35,10 +36,10 @@ public class WaterUppercut extends FiveElementFist {
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, @Nullable LivingEntity target) {
-        if (procPoint instanceof EntityAwarenessEvent.Attack e && procPoint.getPhase() == EventPriority.HIGHEST && CombatUtils.isUnarmed(caster, InteractionHand.MAIN_HAND) && e.getAttacker() == caster) {
+        if (procPoint instanceof EntityAwarenessEvent.Attack e && Skill.getPhase(procPoint) == EventPriority.HIGHEST && CombatUtils.isUnarmed(caster, InteractionHand.MAIN_HAND) && e.getAttacker() == caster) {
             e.setAwareness(e.getOriginalAwareness() == StealthUtils.Awareness.ALERT ? StealthUtils.Awareness.DISTRACTED : StealthUtils.Awareness.UNAWARE);
         }
-        if (procPoint instanceof LivingHurtEvent lhe && procPoint.getPhase() == EventPriority.HIGHEST && lhe.getEntity() != caster && CombatUtils.isUnarmed(caster, InteractionHand.MAIN_HAND)) {
+        if (procPoint instanceof LivingDamageEvent.Pre lhe && Skill.getPhase(procPoint) == EventPriority.HIGHEST && lhe.getEntity() != caster && CombatUtils.isUnarmed(caster, InteractionHand.MAIN_HAND)) {
             mark(caster, target, 1);
         }
         super.onProc(caster, procPoint, state, stats, target);

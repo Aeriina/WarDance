@@ -1,4 +1,6 @@
 package jackiecrazy.wardance.skill.styles.one;
+import jackiecrazy.wardance.skill.Skill;
+import net.neoforged.neoforge.common.util.TriState;
 
 import jackiecrazy.footwork.capability.resources.CombatData;
 import jackiecrazy.footwork.capability.stylish.StylishData;
@@ -12,11 +14,11 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingHealEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 import java.util.HashSet;
 
@@ -53,17 +55,15 @@ public class Survivor extends SkillStyle {
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
         super.onProc(caster, procPoint, state, stats, target);
-        if (procPoint instanceof LivingDamageEvent e && e.getEntity() == caster && ((e.getAmount() > caster.getHealth() && StylishData.getCap(caster).maxAdrenaline()) || stats.isCondition())) {
+        if (procPoint instanceof LivingDamageEvent.Pre e && e.getEntity() == caster && ((e.getNewDamage() > caster.getHealth() && StylishData.getCap(caster).maxAdrenaline()) || stats.isCondition())) {
             if (!stats.isCondition())
                 caster.level().playSound(null, caster.getX(), caster.getY(), caster.getZ(), SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 2, 0.5f + WarDance.rand.nextFloat() * 0.5f);
             onStateChange(caster, stats, stats.getState(), STATE.ACTIVE);
             StylishData.getCap(caster).resetAdrenaline();
             stats.setArbitraryFloat(0);
-            procPoint.setCanceled(true);
+            e.setNewDamage(0);
         }
         if (procPoint instanceof ConsumePostureEvent e && state == STATE.ACTIVE) {
-            procPoint.setResult(Event.Result.ALLOW);
-            procPoint.setCanceled(true);
             e.setAmount(0);
             e.setResetCooldown(false);
         }
@@ -72,9 +72,9 @@ public class Survivor extends SkillStyle {
         }
         if (procPoint instanceof LivingHealEvent && state == STATE.ACTIVE) {
             ((LivingHealEvent) procPoint).setAmount(0);
-            procPoint.setCanceled(true);
+            ((LivingHealEvent) procPoint).setCanceled(true);
         }
-        if (procPoint instanceof LivingDeathEvent die && procPoint.getPhase() == EventPriority.HIGHEST) {
+        if (procPoint instanceof LivingDeathEvent die && Skill.getPhase(procPoint) == EventPriority.HIGHEST) {
             stats.addArbitraryFloat(die.getEntity() instanceof Player ? 10 : 1);
         }
     }

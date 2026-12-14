@@ -5,7 +5,6 @@ import jackiecrazy.footwork.capability.stylish.StylishData;
 import jackiecrazy.footwork.capability.timeslow.TimeSlowData;
 import jackiecrazy.footwork.entity.flyingweapon.FlyingItemEntity;
 import jackiecrazy.footwork.entity.flyingweapon.FlyingWeaponEffect;
-import jackiecrazy.footwork.entity.flyingweapon.FlyingWeaponState;
 import jackiecrazy.footwork.move.motionframe.*;
 import jackiecrazy.footwork.utils.EasingFunctionEnum;
 import jackiecrazy.wardance.capability.flyingweapon.FlyingWeaponData;
@@ -25,9 +24,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.ProjectileImpactEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 import javax.annotation.Nonnull;
 import java.util.ArrayList;
@@ -67,10 +66,10 @@ public class IronWaltz extends Skill {
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
-        if (procPoint instanceof ProjectileImpactEvent pie && procPoint.getPhase()== EventPriority.HIGHEST && state==STATE.ACTIVE && pie.getProjectile().getOwner()==caster) {
+        if (procPoint instanceof ProjectileImpactEvent pie && Skill.getPhase(procPoint)== EventPriority.HIGHEST && state==STATE.ACTIVE && pie.getProjectile().getOwner()==caster) {
             ringOfBlades(caster, pie.getProjectile().position(), (int)stats.getArbitraryFloat());
         }
-        if (procPoint instanceof PlayInteractionEvent.Interaction e && e.getPhase() == EventPriority.HIGHEST) {
+        if (procPoint instanceof PlayInteractionEvent.Interaction e && Skill.getPhase(e) == EventPriority.HIGHEST) {
             if (e.getInteraction().hasInteractionType(WeaponInteractions.WeaponInteraction.InteractionType.SWEEP) || e.getInteraction().hasInteractionType(WeaponInteractions.WeaponInteraction.InteractionType.ANIMATE))
                 if ((state == STATE.HOLSTERED && cast(caster, 1)) || state == STATE.ACTIVE) {
                     //ring of blades
@@ -173,8 +172,8 @@ public class IronWaltz extends Skill {
             echo.setMoveset(null, 0);
             echo.recalculateOrientation(echo.getIdlePose().getEndFrame().renderOrientation(), 1);
             TimeSlowData.getCap(echo).alterSpeed(10, 0);
-            echo.setState(FlyingWeaponState.THROW_TRACK);
-            //fwe.setState(FlyingItemEntity.FlyingWeaponState.THROW_TRACK);
+            echo.setState(FlyingItemEntity.STATE.THROW_TRACK);
+            //fwe.setState(FlyingItemEntity.FlyingItemEntity.STATE.THROW_TRACK);
         }
         FlyingWeaponData.getCap(caster).dismissWeapons("echo");
     }

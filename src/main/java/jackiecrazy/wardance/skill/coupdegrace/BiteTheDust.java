@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.skill.coupdegrace;
+import jackiecrazy.wardance.skill.Skill;
 
 import jackiecrazy.footwork.api.CombatDamageSource;
 import jackiecrazy.footwork.api.FootworkDamageArchetype;
@@ -7,8 +8,8 @@ import jackiecrazy.wardance.skill.SkillArchetype;
 import jackiecrazy.wardance.skill.SkillArchetypes;
 import jackiecrazy.wardance.skill.SkillData;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 import javax.annotation.Nonnull;
 import java.util.HashSet;
@@ -33,7 +34,7 @@ public class BiteTheDust extends CoupDeGrace {
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
-        if (procPoint instanceof StunEvent && ((StunEvent) procPoint).getAttacker() == caster && procPoint.getPhase() == EventPriority.HIGHEST) {
+        if (procPoint instanceof StunEvent && ((StunEvent) procPoint).getAttacker() == caster && Skill.getPhase(procPoint) == EventPriority.HIGHEST) {
             float damage = 1;
             float currentMark = getExistingMark(target).getDuration();
             if (currentMark >= 6) completeChallenge(caster);

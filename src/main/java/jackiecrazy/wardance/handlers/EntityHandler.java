@@ -40,27 +40,28 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.event.AttachCapabilitiesEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.event.entity.living.LivingFallEvent;
-import net.minecraftforge.event.entity.player.PlayerContainerEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.server.ServerStartingEvent;
-import net.minecraftforge.event.server.ServerStoppingEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.LogicalSide;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.server.ServerLifecycleHooks;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStartingEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.LogicalSide;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.util.HashMap;
 import java.util.Objects;
 
-@Mod.EventBusSubscriber(modid = WarDance.MODID)
+@EventBusSubscriber(modid = WarDance.MODID)
 public class EntityHandler {
     public static final HashMap<Player, Entity> mustUpdate = new HashMap<>();
     public static final HashMap<Player, Double> fasterUse = new HashMap<>();
@@ -148,30 +149,6 @@ public class EntityHandler {
     }
 
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void what(AttachCapabilitiesEvent<ItemStack> e) {
-//        if (e.getObject().isStackable() && !e.getCapabilities().isEmpty()) {
-//            WarDance.LOGGER.fatal(e.getObject().getItem()+" has "+e.getCapabilities()+" attached to it, this is probably bad.");
-//        }
-    }
-
-    @SubscribeEvent
-    public static void caps(AttachCapabilitiesEvent<Entity> e) {
-        if (e.getObject() instanceof LivingEntity lb) {
-            e.addCapability(new ResourceLocation("wardance:combatinfo"), new CombatDataOverride(lb));
-            e.addCapability(new ResourceLocation("wardance:stylishdata"), new StyleDataOverride(lb));
-            e.addCapability(new ResourceLocation("wardance:statuseffects"), new Marks(new Mark(lb)));
-            e.addCapability(new ResourceLocation("wardance:aerialmode"), new AerialModeData(lb));
-            if (lb instanceof Player p) {
-                e.addCapability(new ResourceLocation("wardance:casterinfo"), new CasterData(new SkillCapability(lb)));
-                e.addCapability(new ResourceLocation("wardance:permissions"), new PermissionData(p));
-                e.addCapability(new ResourceLocation("wardance:flyingweapon"), new FlyingWeaponData(p));
-                e.addCapability(new ResourceLocation("wardance:fasterusing"), new ChargingData());
-                e.addCapability(new ResourceLocation(WarDance.MODID, "quiver_data"), new QuiverData());
-            }
-        }
-    }
-
     @SubscribeEvent
     public static void death(LivingEvent.LivingJumpEvent e) {
         if (CombatData.getCap(e.getEntity()).isStunned()) {
@@ -209,8 +186,8 @@ public class EntityHandler {
             if(CombatData.getCap(le).getHandBind(InteractionHand.MAIN_HAND)>0)
                 e.setCanceled(true);
         }
-        if (e.getEntity() instanceof ServerPlayer) {
-            CombatChannel.INSTANCE.send(PacketDistributor.PLAYER.with(() -> (ServerPlayer) e.getEntity()), new SyncSkillPacket(CasterData.getCap((LivingEntity) e.getEntity()).write()));
+        if (e.getEntity() instanceof ServerPlayer sp) {
+            PacketDistributor.sendToPlayer(sp, new SyncSkillPacket(CasterData.getCap(sp).write()));
         }
         if (e.getEntity() instanceof Mob mob) {
             mob.goalSelector.addGoal(-1, new ExposeGoal(mob));
@@ -229,61 +206,58 @@ public class EntityHandler {
     public static void respawn(PlayerEvent.Clone e) {
         final Player orig = e.getOriginal();
         final Player p = e.getEntity();
-        orig.reviveCaps();
         if (!e.isWasDeath()) {
             final ICombatCapability icc = CombatData.getCap(p);
-            icc.read(CombatData.getCap(e.getOriginal()).write());
+            icc.read(CombatData.getCap(orig).write());
         }
-        //CasterData.getCap(e.getPlayer()).read(CasterData.getCap(e.getOriginal()).write());
         ISkillCapability cap = CasterData.getCap(p);
         ISkillCapability ocap = CasterData.getCap(orig);
         cap.read(ocap.write());
         cap.setStyle(ocap.getStyle());
         cap.setEquippedSkills(ocap.getEquippedSkills());
         cap.getEquippedSkillsAndStyle().stream().filter(Objects::nonNull).forEach(a -> cap.replaceSkill(a, a));
-        e.getOriginal().getCapability(QuiverData.QUIVER_CAP).ifPresent(oldCap -> e.getEntity().getCapability(QuiverData.QUIVER_CAP).ifPresent(newCap -> {
-            // Copy data
-            newCap.deserializeNBT(oldCap.serializeNBT());
-        }));
-        //yare yare daze
-        orig.invalidateCaps();
+        QuiverData.getData(p).deserializeNBT(p.registryAccess(), QuiverData.getData(orig).serializeNBT(orig.registryAccess()));
     }
 
     @SubscribeEvent
-    public static void tick(TickEvent.PlayerTickEvent e) {
-        if(!e.player.isAlive() || e.player.isSpectator())return;
-        if (e.phase == TickEvent.Phase.START) {
-            if (e.side != LogicalSide.SERVER) {
-                CombatData.getCap(e.player).clientTick();
-                AerialModeData.getCap(e.player).tick();
-                //FlyingWeaponData.getCap(e.player).tick();
-                return;
-            } else CombatData.getCap(e.player).serverTick();
-            CasterData.getCap(e.player).update();
-            StylishData.getCap(e.player).tick();
-            FlyingWeaponData.getCap(e.player).tick();
-            AerialModeData.getCap(e.player).tick();
-            if (WarCompat.elenaiDodge) {
-                ElenaiCompat.syncIFrames(e.player);
-            }
-        } else if (TimeSlowData.getCap(e.player).getEffectiveSpeed() < 1) {
-            e.player.resetFallDistance();
+    public static void tickPre(PlayerTickEvent.Pre e) {
+        Player player = e.getEntity();
+        if (!player.isAlive() || player.isSpectator()) return;
+        if (player.level().isClientSide) {
+            CombatData.getCap(player).clientTick();
+            AerialModeData.getCap(player).tick();
+            return;
+        } else CombatData.getCap(player).serverTick();
+        CasterData.getCap(player).update();
+        StylishData.getCap(player).tick();
+        FlyingWeaponData.getCap(player).tick();
+        AerialModeData.getCap(player).tick();
+        if (WarCompat.elenaiDodge) {
+            ElenaiCompat.syncIFrames(player);
         }
     }
 
     @SubscribeEvent
-    public static void tickMobs(LivingEvent.LivingTickEvent e) {
-        LivingEntity elb = e.getEntity();
+    public static void tickPost(PlayerTickEvent.Post e) {
+        Player player = e.getEntity();
+        if (!player.isAlive() || player.isSpectator()) return;
+        if (TimeSlowData.getCap(player).getEffectiveSpeed() < 1) {
+            player.resetFallDistance();
+        }
+    }
+
+    @SubscribeEvent
+    public static void tickMobs(EntityTickEvent.Pre e) {
+        if (!(e.getEntity() instanceof LivingEntity elb)) return;
         if (!elb.level().isClientSide) {
             Marks.getCap(elb).update();
             if (!(elb instanceof Player)) {
-                //staggered mobs bypass update interval
                 ICombatCapability cap = CombatData.getCap(elb);
-                if (cap.isStunned() || mustUpdate.containsValue(e.getEntity()))
+                if (cap.isStunned() || mustUpdate.containsValue(elb))
                     cap.serverTick();
                 AerialModeData.getCap(elb).tick();
                 MobEffectInstance nau = elb.getEffect(MobEffects.CONFUSION);
-                float nausea = nau==null ? 0 : (nau.getAmplifier() + 1) * GeneralConfig.nausea;
+                float nausea = nau == null ? 0 : (nau.getAmplifier() + 1) * GeneralConfig.nausea;
                 if (nausea > 0) cap.consumePosture(null, nausea, 0, false);
             }
         }

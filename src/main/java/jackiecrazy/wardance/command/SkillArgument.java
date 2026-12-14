@@ -25,9 +25,9 @@ import java.util.stream.Stream;
 public class SkillArgument implements ArgumentType<Skill> {
 
     public static final SuggestionProvider<CommandSourceStack> SKILLS = SuggestionProviders
-            .register(new ResourceLocation(WarDance.MODID, "skills"),
+            .register(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "skills"),
                     (context, builder) -> SharedSuggestionProvider.suggestResource(
-                            WarSkills.SUPPLIER.get().getKeys(),
+                            WarSkills.REGISTRY.keySet(),
                             builder));//, Skill::getRegistryName, (type) -> Component.translatable(Util.makeDescriptionId("skill", type))));
     private static final Collection<String> EXAMPLES = Stream.of(WarSkills.FATAL_CADENCE.get(), WarSkills.VITAL_STRIKE.get()).map((worldKey) -> worldKey.getRegistryName().toString()).collect(Collectors.toList());
     private static final DynamicCommandExceptionType INVALID_SKILL_EXCEPTION = new DynamicCommandExceptionType((worldKey) -> Component.translatable("argument.skill.invalid", worldKey));
@@ -50,7 +50,7 @@ public class SkillArgument implements ArgumentType<Skill> {
 
     @Override
     public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> p_listSuggestions_1_, SuggestionsBuilder p_listSuggestions_2_) {
-        return SharedSuggestionProvider.suggestResource(WarSkills.SUPPLIER.get().getKeys(), p_listSuggestions_2_);
+        return SharedSuggestionProvider.suggestResource(WarSkills.REGISTRY.keySet(), p_listSuggestions_2_);
     }
 
     @Override

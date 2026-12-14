@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.skill.styles.two;
+import jackiecrazy.wardance.skill.Skill;
 
 import jackiecrazy.footwork.api.CombatDamageSource;
 import jackiecrazy.footwork.capability.resources.CombatData;
@@ -26,11 +27,12 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
@@ -38,9 +40,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import static net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.FORGE;
+import static net.neoforged.fml.common.EventBusSubscriber.Bus.GAME;
 
-@Mod.EventBusSubscriber(modid = WarDance.MODID, bus = FORGE)
+@EventBusSubscriber(modid = WarDance.MODID)
 public class FrostFang extends WarCry {
     /*
      * doubled damage on first melee strike,
@@ -55,18 +57,18 @@ public class FrostFang extends WarCry {
      * successful attacks convert mark to frostbite and halves the cooldown to the next mark
      * Frostbite deals freezing damage, slows the target in time, converts half damage received to internal, and prevents them being marked again
      */
-    private static final AttributeModifier luck = new AttributeModifier(UUID.fromString("77723885-afb9-4937-9c02-612ee5b6135a"), "frost fang bonus", 2, AttributeModifier.Operation.ADDITION);
-    private static final AttributeModifier speed = new AttributeModifier(UUID.fromString("07430131-9baa-47b4-a51c-9a6f48d564f4"), "frost fang bonus", 0.4, AttributeModifier.Operation.MULTIPLY_BASE);
+    private static final AttributeModifier luck = new AttributeModifier(SkillUtils.uuidToId(UUID.fromString("77723885-afb9-4937-9c02-612ee5b6135a")), 2, AttributeModifier.Operation.ADD_VALUE);
+    private static final AttributeModifier speed = new AttributeModifier(SkillUtils.uuidToId(UUID.fromString("07430131-9baa-47b4-a51c-9a6f48d564f4")), 0.4, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
     private final HashSet<String> tag = makeTag("chant", ProcPoints.melee, ProcPoints.on_being_hurt, ProcPoints.countdown, ProcPoints.recharge_time, ProcPoints.recharge_sleep);
     private final HashSet<String> chant = makeTag(SkillTags.chant, SkillTags.melee, SkillTags.state);
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void frozen(LivingHurtEvent e) {
+    public static void frozen(LivingDamageEvent.Pre e) {
         LivingEntity uke = e.getEntity();
         Marks.getCap(uke).getActiveMark(WarSkills.FROST_FANG.get()).ifPresent((a) -> {
             if (a.isCondition()) {
-                e.setAmount(e.getAmount() / 2);
-                CombatData.getCap(uke).recordDamage(e.getAmount());
+                e.setNewDamage(e.getNewDamage() / 2);
+                CombatData.getCap(uke).recordDamage(e.getNewDamage());
             }
         });
     }
@@ -78,7 +80,7 @@ public class FrostFang extends WarCry {
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
-        if (procPoint.getPhase() != EventPriority.HIGHEST) return;
+        if (Skill.getPhase(procPoint) != EventPriority.HIGHEST) return;
         float damageBuff = 1.5f;
         if (procPoint instanceof MeleePostureEvent.Pre cpe && cpe.getEntity() != caster && hasMark(target) && !getExistingMark(target).isCondition()) {
             cpe.setPostureConsumption(cpe.getPostureConsumption() * damageBuff);
@@ -95,12 +97,12 @@ public class FrostFang extends WarCry {
             stats.markDirty();
         }else if(procPoint instanceof EntityAwarenessEvent e&&e.getAttacker()==caster&&CombatData.getCap(e.getEntity()).alreadyProc("frostFang")){
             e.setAwareness(e.getAwareness()== StealthUtils.Awareness.ALERT? StealthUtils.Awareness.DISTRACTED: StealthUtils.Awareness.UNAWARE);
-        } else if (procPoint instanceof LivingHurtEvent cpe && cpe.getEntity() != caster && CombatData.getCap(target).alreadyProc("frostFang")) {
-            if (!cpe.isCanceled()) {
+        } else if (procPoint instanceof LivingDamageEvent.Pre cpe && cpe.getEntity() != caster && CombatData.getCap(target).alreadyProc("frostFang")) {
+            if (cpe.getNewDamage() > 0) {
                 if (cpe.getSource() instanceof CombatDamageSource cds) {
                     cds.setProcSkillEffects(true);
                 }
-                cpe.setAmount(cpe.getAmount() * damageBuff);
+                cpe.setNewDamage(cpe.getNewDamage() * damageBuff);
             }
         }
     }

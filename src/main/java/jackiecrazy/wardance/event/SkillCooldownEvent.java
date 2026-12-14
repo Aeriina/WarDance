@@ -1,12 +1,15 @@
 package jackiecrazy.wardance.event;
+import net.neoforged.neoforge.common.util.TriState;
 
 import jackiecrazy.wardance.skill.Skill;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
+import net.neoforged.bus.api.Event;
 
-@Event.HasResult
 public class SkillCooldownEvent extends LivingEvent {
+    private TriState result = TriState.DEFAULT;
+    public TriState getResult() { return result; }
+    public void setResult(TriState result) { this.result = result; }
     private final float originalCooldown;
     private final Skill casting;
     private float cooldown;

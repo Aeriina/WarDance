@@ -17,8 +17,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.Nonnull;
@@ -27,8 +27,8 @@ import java.util.UUID;
 
 public class Flurry extends Skill {
 
-    private static final AttributeModifier bad = new AttributeModifier(UUID.fromString("abe24c38-73e3-4551-9df4-e06e117600c1"), "flurry", -0.5, AttributeModifier.Operation.MULTIPLY_TOTAL);
-    private static final ResourceLocation rl = new ResourceLocation("wardance:textures/skill/flurry.png");
+    private static final AttributeModifier bad = new AttributeModifier(SkillUtils.uuidToId(UUID.fromString("abe24c38-73e3-4551-9df4-e06e117600c1")), -0.5, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+    private static final ResourceLocation rl = ResourceLocation.parse("wardance:textures/skill/flurry.png");
 
     @Override
     public CastStatus castingCheck(LivingEntity caster, SkillData sd) {
@@ -91,7 +91,7 @@ Flow: cooldown of all attack skills are halved, and any cooled attack skill is a
                        STATE state,
                        SkillData stats,
                        @Nullable LivingEntity target) {
-        if (state == STATE.ACTIVE && procPoint.getPhase() == EventPriority.LOWEST) {
+        if (state == STATE.ACTIVE && Skill.getPhase(procPoint) == EventPriority.LOWEST) {
             if (procPoint instanceof GainAdrenalineEvent gme) {
                 gme.setQuantity(0);
             }

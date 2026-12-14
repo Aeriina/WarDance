@@ -2,7 +2,7 @@ package jackiecrazy.wardance.event;
 
 import jackiecrazy.wardance.skill.Skill;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.event.entity.living.LivingEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
 
 public class SkillCastEvent extends LivingEvent {
     private final Skill s;

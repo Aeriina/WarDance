@@ -9,8 +9,8 @@ import jackiecrazy.wardance.skill.SkillArchetypes;
 import jackiecrazy.wardance.skill.SkillArchetype;
 import jackiecrazy.wardance.skill.SkillData;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 import javax.annotation.Nonnull;
 import java.util.HashSet;
@@ -44,9 +44,9 @@ apathy: your max spirit is 4, your spirit instantly refills after cooldown, you 
     }
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
-        if (procPoint instanceof DodgeEvent &&procPoint.getPhase()== EventPriority.HIGHEST) {
+        if (procPoint instanceof DodgeEvent &&Skill.getPhase(procPoint)== EventPriority.HIGHEST) {
             //CombatData.getCap(caster).setSpiritGrace(CombatData.getCap(caster).getSpiritGrace() / 2);
-        } else if (procPoint instanceof AttackAdrenalineEvent &&procPoint.getPhase()== EventPriority.HIGHEST) {
+        } else if (procPoint instanceof AttackAdrenalineEvent &&Skill.getPhase(procPoint)== EventPriority.HIGHEST) {
             double spdiff = Math.sqrt(GeneralUtils.getSpeedSq(caster)) - Math.sqrt(GeneralUtils.getSpeedSq(target));
             if (spdiff < 0 || !Double.isFinite(spdiff)) spdiff = 0;
             //CombatData.getCap(caster).addSpirit((float) Math.min(1, Math.sqrt(spdiff)));

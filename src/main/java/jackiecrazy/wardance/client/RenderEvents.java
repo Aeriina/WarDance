@@ -43,11 +43,12 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.*;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.*;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.awt.*;
 import java.util.ArrayList;
@@ -56,11 +57,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-@Mod.EventBusSubscriber(value = Dist.CLIENT, modid = WarDance.MODID)
+@EventBusSubscriber(value = Dist.CLIENT, modid = WarDance.MODID)
 public class RenderEvents {
-    private static final ResourceLocation timeslow = new ResourceLocation(WarDance.MODID, "textures/hud/stevetime.png");
-    private static final ResourceLocation timeslow1 = new ResourceLocation(WarDance.MODID, "textures/hud/stevetimefill.png");
-    private static final ResourceLocation crosshair = new ResourceLocation(WarDance.MODID, "textures/hud/throw_target.png");
+    private static final ResourceLocation timeslow = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "textures/hud/stevetime.png");
+    private static final ResourceLocation timeslow1 = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "textures/hud/stevetimefill.png");
+    private static final ResourceLocation crosshair = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "textures/hud/throw_target.png");
     private static HashMap<String, Boolean> rotate;
     private static float currentRoll = 0;
 
@@ -126,8 +127,8 @@ public class RenderEvents {
                 PoseStack ms = event.getPoseStack();
                 //ms.push();
                 //tall bois become flat bois
-                boolean reg = (ForgeRegistries.ENTITY_TYPES.getKey(e.getType()) != null && rotate.containsKey(ForgeRegistries.ENTITY_TYPES.getKey(e.getType()).toString()));
-                boolean rot = reg ? rotate.getOrDefault(ForgeRegistries.ENTITY_TYPES.getKey(e.getType()).toString(), false) : width < height;
+                boolean reg = (BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()) != null && rotate.containsKey(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString()));
+                boolean rot = reg ? rotate.getOrDefault(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString(), false) : width < height;
                 if (rot) {
                     ms.mulPose(Axis.XN.rotationDegrees(90));
                     ms.mulPose(Axis.ZP.rotationDegrees(-e.yBodyRot));
@@ -144,7 +145,7 @@ public class RenderEvents {
 //                ms.rotate(Vector3f.ZP.rotationDegrees(-e.renderYawOffset));
 //                ms.rotate(Vector3f.YP.rotationDegrees(e.renderYawOffset));
             }
-//            if(e.isPotionActive(FootworkEffects.PETRIFY.get())){
+//            if(e.isPotionActive(FootworkEffects.PETRIFY)){
 //                event.getRenderer()
 //                Minecraft.getInstance().getTextureManager().bindTexture(AbstractGui.GUI_ICONS_LOCATION);
 //            }
@@ -159,7 +160,7 @@ public class RenderEvents {
 
         Camera camera = mc.gameRenderer.getMainCamera();
         PoseStack poseStack = event.getPoseStack();
-        float partialTicks = event.getPartialTick();
+        float partialTicks = event.getPartialTick().getGameTimeDeltaPartialTick(true);
         Entity cameraEntity = camera.getEntity() != null ? camera.getEntity() : mc.player;
         Entity look = RaytraceHelper.INSTANCE.getCameraMouseOverEntity(mc, 32);
 

@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.skill.ironguard;
+import jackiecrazy.wardance.skill.Skill;
 
 import jackiecrazy.wardance.event.ConsumePostureEvent;
 import jackiecrazy.wardance.event.MeleePostureEvent;
@@ -6,15 +7,15 @@ import jackiecrazy.wardance.event.ProjectileDefendEvent;
 import jackiecrazy.wardance.skill.SkillData;
 import jackiecrazy.wardance.utils.SkillUtils;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 import javax.annotation.Nullable;
 
 public class ReturnToSender extends IronGuard {
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, @Nullable LivingEntity target) {
-        if (procPoint instanceof final ProjectileDefendEvent ppe && procPoint.getPhase() == EventPriority.HIGHEST && ppe.getReturnVec() != null && ppe.getEntity() == caster&& cast(caster)) {
+        if (procPoint instanceof final ProjectileDefendEvent ppe && Skill.getPhase(procPoint) == EventPriority.HIGHEST && ppe.getReturnVec() != null && ppe.getEntity() == caster&& cast(caster)) {
             ppe.setReturnVec(ppe.getProjectile().getDeltaMovement().reverse());
             ppe.setPostureConsumption(ppe.getPostureConsumption() * 2f / SkillUtils.getSkillEffectiveness(caster));
             markUsed(caster);

@@ -12,9 +12,8 @@ import jackiecrazy.wardance.utils.SkillUtils;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraftforge.common.ForgeMod;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.Nonnull;
@@ -54,7 +53,7 @@ public abstract class FiveElementFist extends Skill {
 
     @Override
     public boolean equippedTick(LivingEntity caster, SkillData stats) {
-        SkillUtils.modifyAttribute(caster, Attributes.ATTACK_KNOCKBACK, u, -1, AttributeModifier.Operation.MULTIPLY_TOTAL);
+        SkillUtils.modifyAttribute(caster, Attributes.ATTACK_KNOCKBACK, u, -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         //if active, change
         if (stats.getState() == STATE.ACTIVE) {
             swap(caster);
@@ -70,13 +69,13 @@ public abstract class FiveElementFist extends Skill {
 
     @Override
     public void onUnequip(LivingEntity caster, SkillData stats) {
-        SkillUtils.modifyAttribute(caster, ForgeMod.ENTITY_REACH.get(), u, 0, AttributeModifier.Operation.ADDITION);
+        SkillUtils.modifyAttribute(caster, Attributes.ENTITY_INTERACTION_RANGE, u, 0, AttributeModifier.Operation.ADD_VALUE);
         super.onUnequip(caster, stats);
     }
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, @Nullable LivingEntity target) {
-        if (procPoint instanceof PlayInteractionEvent.Interaction e && procPoint.getPhase() == EventPriority.HIGHEST && e.getOriginalState()==toReplace() && WeaponStats.isUnarmed(e.getStack(), caster)) {
+        if (procPoint instanceof PlayInteractionEvent.Interaction e && Skill.getPhase(procPoint) == EventPriority.HIGHEST && e.getOriginalState()==toReplace() && WeaponStats.isUnarmed(e.getStack(), caster)) {
             onStateChange(caster, stats, STATE.INACTIVE, STATE.ACTIVE);
             e.setInteraction(getSweep());
             AerialModeData.getCap(caster).setAerialMode(30);

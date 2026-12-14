@@ -1,17 +1,34 @@
 package jackiecrazy.wardance.networking.meta;
 
+import jackiecrazy.wardance.WarDance;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.handling.IPayloadHandler;
+
 import jackiecrazy.wardance.capability.permission.PermissionData;
 import jackiecrazy.wardance.items.ManualItem;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-public class LearnManualPacket {
+public class LearnManualPacket implements CustomPacketPayload {
+    public static final Type<LearnManualPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "learn_manual_packet"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, LearnManualPacket> STREAM_CODEC = StreamCodec.of(
+            (buf, pkt) -> new Encoder().accept(pkt, buf),
+            buf -> new Decoder().apply(buf)
+    );
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
     private final boolean offhand;
 
     public LearnManualPacket(boolean offhand) {
@@ -34,12 +51,12 @@ public class LearnManualPacket {
         }
     }
 
-    public static class Handler implements BiConsumer<LearnManualPacket, Supplier<NetworkEvent.Context>> {
+    public static class Handler implements IPayloadHandler<LearnManualPacket> {
 
         @Override
-        public void accept(LearnManualPacket updateSkillPacket, Supplier<NetworkEvent.Context> contextSupplier) {
-            contextSupplier.get().enqueueWork(() -> {
-                ServerPlayer sender = contextSupplier.get().getSender();
+        public void handle(LearnManualPacket updateSkillPacket, IPayloadContext contextSupplier) {
+            contextSupplier.enqueueWork(() -> {
+                ServerPlayer sender = (ServerPlayer) contextSupplier.player();
                 //hard no go
                 if (!PermissionData.getCap(sender).canEnterCombatMode()) {
                     return;
@@ -48,7 +65,6 @@ public class LearnManualPacket {
                     ManualItem.learn(sender, sender.getItemInHand(updateSkillPacket.offhand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND));
                 }
             });
-            contextSupplier.get().setPacketHandled(true);
         }
     }
 }

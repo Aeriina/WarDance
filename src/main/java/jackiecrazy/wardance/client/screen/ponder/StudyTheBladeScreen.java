@@ -28,7 +28,7 @@ public class StudyTheBladeScreen extends AbstractContainerScreen<StudyTheBlade> 
     private static final ResourceLocation BACKGROUND = ResourceLocation.tryBuild(WarDance.MODID, "textures/gui/weapon_style.png");
     private static final int TAB_WIDTH = 80;
     private static final int TAB_HEIGHT = 20;
-    private static final ResourceLocation TEXTURE = new ResourceLocation("wardance", "textures/gui/quiver_gui.png");
+    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath("wardance", "textures/gui/quiver_gui.png");
     private final Player player;
     private final List<StudyStateButton> tabButtons = new ArrayList<>();
     private InfoPanel mainInfo; // Main description area
@@ -164,7 +164,7 @@ public class StudyTheBladeScreen extends AbstractContainerScreen<StudyTheBlade> 
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(guiGraphics);
+        renderBackground(guiGraphics, mouseX, mouseY, partialTick);
         super.render(guiGraphics, mouseX, mouseY, partialTick); // Renders all slots + labels
 
         int x = 20;

@@ -16,14 +16,14 @@ import jackiecrazy.wardance.skill.SkillData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.client.gui.overlay.ForgeGui;
-import net.minecraftforge.client.gui.overlay.IGuiOverlay;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.gui.LayeredDraw;
 
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 
-public class SkillCoolDisplay implements IGuiOverlay {
+public class SkillCoolDisplay implements LayeredDraw.Layer {
     private static void drawSkills(GuiGraphics graphics, Minecraft mc, List<SkillData> skill, int x, int y) {
         PoseStack stack=graphics.pose();
         stack.pushPose();
@@ -82,7 +82,10 @@ public class SkillCoolDisplay implements IGuiOverlay {
     }
 
     @Override
-    public void render(ForgeGui gui, GuiGraphics guiGraphics, float partialTick, int width, int height) {
+    public void render(GuiGraphics guiGraphics, DeltaTracker deltaTracker) {
+        float partialTick = deltaTracker.getGameTimeDeltaPartialTick(true);
+        int width = guiGraphics.guiWidth();
+        int height = guiGraphics.guiHeight();
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
         if (player == null) return;

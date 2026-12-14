@@ -1,12 +1,19 @@
 package jackiecrazy.wardance.networking.sync;
 
+import jackiecrazy.wardance.WarDance;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.handling.IPayloadHandler;
+
 import jackiecrazy.footwork.entity.flyingweapon.FlyingWeaponEffect;
 import jackiecrazy.wardance.capability.flyingweapon.FlyingWeaponData;
 import jackiecrazy.wardance.config.weapon.WeaponStats;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraftforge.network.NetworkEvent;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -15,7 +22,17 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-public class UpdateWeaponRenderPacket {
+public class UpdateWeaponRenderPacket implements CustomPacketPayload {
+    public static final Type<UpdateWeaponRenderPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "update_weapon_render_packet"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, UpdateWeaponRenderPacket> STREAM_CODEC = StreamCodec.of(
+            (buf, pkt) -> new Encoder().accept(pkt, buf),
+            buf -> new Decoder().apply(buf)
+    );
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
     boolean main;
     boolean weapon, shadow, after, trail;
 
@@ -60,13 +77,12 @@ public class UpdateWeaponRenderPacket {
         }
     }
 
-    public static class Handler implements BiConsumer<UpdateWeaponRenderPacket, Supplier<NetworkEvent.Context>> {
+    public static class Handler implements IPayloadHandler<UpdateWeaponRenderPacket> {
 
         @Override
-        public void accept(UpdateWeaponRenderPacket packet,
-                           Supplier<NetworkEvent.Context> contextSupplier) {
-            contextSupplier.get().enqueueWork(() -> {
-                ServerPlayer sender = contextSupplier.get().getSender();
+        public void handle(UpdateWeaponRenderPacket packet, IPayloadContext contextSupplier) {
+            contextSupplier.enqueueWork(() -> {
+                ServerPlayer sender = (ServerPlayer) contextSupplier.player();
                 if (sender != null) {
                     List<FlyingWeaponEffect> fx = new ArrayList<>();
                     if (packet.trail) fx.add(FlyingWeaponEffect.TRAIL);
@@ -80,7 +96,6 @@ public class UpdateWeaponRenderPacket {
                         }
                     }
                 }});
-                contextSupplier.get().setPacketHandled(true);
             }
         }
     }

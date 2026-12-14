@@ -16,22 +16,23 @@ import net.minecraft.util.Tuple;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.InputEvent;
-import net.minecraftforge.client.gui.overlay.ForgeGui;
-import net.minecraftforge.client.gui.overlay.IGuiOverlay;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.items.ItemStackHandler;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.gui.LayeredDraw;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.items.ItemStackHandler;
 
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 
-@Mod.EventBusSubscriber(value = Dist.CLIENT, modid = WarDance.MODID)
-public class QuiverDisplay implements IGuiOverlay {
-    private static final ResourceLocation GUI_ICONS_LOCATION = new ResourceLocation("textures/gui/icons.png");
-    private static final ResourceLocation CIRCLE = new ResourceLocation(WarDance.MODID, "textures/hud/quiver_highlight.png");
+@EventBusSubscriber(value = Dist.CLIENT, modid = WarDance.MODID)
+public class QuiverDisplay implements LayeredDraw.Layer {
+    private static final ResourceLocation GUI_ICONS_LOCATION = ResourceLocation.parse("textures/gui/icons.png");
+    private static final ResourceLocation CIRCLE = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "textures/hud/quiver_highlight.png");
     public static int invIndex = 0;
     private static Color c = Color.WHITE;
     private static ItemStack selected = ItemStack.EMPTY;
@@ -89,7 +90,7 @@ public class QuiverDisplay implements IGuiOverlay {
     public static void onScroll(InputEvent.MouseScrollingEvent event) {
         if (!showQuiver()) return;
 
-        double delta = event.getScrollDelta();
+        double delta = event.getScrollDeltaY();
         if (delta == 0) return;
 
         if (delta > 0) {
@@ -186,15 +187,18 @@ public class QuiverDisplay implements IGuiOverlay {
             float y2o = y + radiusOut * Mth.sin(a2);
 
             // Draw quad (counter-clockwise order)
-            buffer.vertex(x1o, y1o, z).color(r, g, b, a).endVertex();
-            buffer.vertex(x1i, y1i, z).color(r, g, b, a).endVertex();
-            buffer.vertex(x2i, y2i, z).color(r, g, b, a).endVertex();
-            buffer.vertex(x2o, y2o, z).color(r, g, b, a).endVertex();
+            buffer.addVertex(x1o, y1o, z).setColor(r, g, b, a);
+            buffer.addVertex(x1i, y1i, z).setColor(r, g, b, a);
+            buffer.addVertex(x2i, y2i, z).setColor(r, g, b, a);
+            buffer.addVertex(x2o, y2o, z).setColor(r, g, b, a);
         }
     }
 
     @Override
-    public void render(ForgeGui gui, GuiGraphics guiGraphics, float partialTick, int width, int height) {
+    public void render(GuiGraphics guiGraphics, DeltaTracker deltaTracker) {
+        float partialTick = deltaTracker.getGameTimeDeltaPartialTick(true);
+        int width = guiGraphics.guiWidth();
+        int height = guiGraphics.guiHeight();
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
         if (player == null || !showQuiver()) {

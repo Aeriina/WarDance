@@ -1,14 +1,13 @@
 package jackiecrazy.wardance.event;
+import net.neoforged.bus.api.ICancellableEvent;
 
 import jackiecrazy.wardance.skill.Skill;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.eventbus.api.Cancelable;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
 
 import javax.annotation.Nullable;
 
-@Cancelable
-public class SkillResourceEvent extends LivingEvent {
+public class SkillResourceEvent extends LivingEvent implements ICancellableEvent {
     private final Skill s;
     private final LivingEntity targ;
     private int spirit;

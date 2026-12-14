@@ -13,9 +13,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 import javax.annotation.Nullable;
 import java.util.HashSet;
@@ -32,17 +32,17 @@ public class SaltTheWound extends Skill {
                        STATE state,
                        SkillData stats,
                        @Nullable LivingEntity target) {
-        if (procPoint instanceof MeleePostureEvent.Pre cpe && cpe.getEntity() == target && cpe.getPhase() == EventPriority.HIGHEST) {
+        if (procPoint instanceof MeleePostureEvent.Pre cpe && cpe.getEntity() == target && Skill.getPhase(cpe) == EventPriority.HIGHEST) {
             int debuffs = 0;
             for (MobEffectInstance mei : target.getActiveEffects().stream().toList()) {
-                if (mei.getEffect().getCategory() == MobEffectCategory.HARMFUL) debuffs += mei.getAmplifier() + 1;
+                if (mei.getEffect().value().getCategory() == MobEffectCategory.HARMFUL) debuffs += mei.getAmplifier() + 1;
             }
             debuffs += Marks.getCap(target).getActiveMarks().size();
             cpe.setPostureConsumption(cpe.getPostureConsumption() + debuffs * SkillUtils.getSkillEffectiveness(caster));
             if (debuffs > 0 && caster.level() instanceof ServerLevel server)
                 server.sendParticles(ParticleTypes.ITEM_SLIME, target.getX(), target.getY(), target.getZ(), (int) debuffs * 5, target.getBbWidth(), target.getBbHeight() / 2, target.getBbWidth(), 0.5f);
-        } else if (procPoint instanceof LivingHurtEvent cpe && cpe.getPhase() == EventPriority.HIGHEST && cpe.getEntity() == target) {
-            if (!cpe.isCanceled()) {
+        } else if (procPoint instanceof LivingDamageEvent.Pre cpe && Skill.getPhase(cpe) == EventPriority.HIGHEST && cpe.getEntity() == target) {
+            if (cpe.getNewDamage() > 0) {
                 if (cpe.getSource().is(FootworkDamageTypeTags.SKILL)) {
                     if (cpe.getSource() instanceof CombatDamageSource cds) {
                         cds.setProcSkillEffects(true);
@@ -50,16 +50,16 @@ public class SaltTheWound extends Skill {
                     }
                     int debuffs = 0;
                     for (MobEffectInstance mei : target.getActiveEffects().stream().toList()) {
-                        if (mei.getEffect().getCategory() == MobEffectCategory.HARMFUL)
+                        if (mei.getEffect().value().getCategory() == MobEffectCategory.HARMFUL)
                             debuffs += mei.getAmplifier() + 1;
                     }
                     debuffs += Marks.getCap(target).getActiveMarks().size();
-                    cpe.setAmount(cpe.getAmount() + debuffs * SkillUtils.getSkillEffectiveness(caster));
+                    cpe.setNewDamage(cpe.getNewDamage() + debuffs * SkillUtils.getSkillEffectiveness(caster));
                 }
-                if (cpe.getSource().isIndirect()) {
+                if (!cpe.getSource().isDirect()) {
                     for (MobEffectInstance mei : target.getActiveEffects().stream().toList()) {
-                        if (mei.getEffect().getCategory() == MobEffectCategory.HARMFUL)
-                            ((MobEffectInstanceAccessor) mei).setDuration((int) (mei.getDuration() + 10 * cpe.getAmount()));
+                        if (mei.getEffect().value().getCategory() == MobEffectCategory.HARMFUL)
+                            ((MobEffectInstanceAccessor) mei).setDuration((int) (mei.getDuration() + 10 * cpe.getNewDamage()));
                     }
                 }
             }

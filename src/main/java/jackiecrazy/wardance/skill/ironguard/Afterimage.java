@@ -9,8 +9,8 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 import javax.annotation.Nullable;
 
@@ -28,7 +28,7 @@ public class Afterimage extends IronGuard {
             }
             caster.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 20));
             markUsed(caster);
-            procPoint.setCanceled(true);
+            if (procPoint instanceof net.neoforged.bus.api.ICancellableEvent ce) ce.setCanceled(true);
         }
     }
 

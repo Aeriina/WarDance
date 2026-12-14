@@ -27,9 +27,9 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 import org.joml.Vector4d;
 
 import javax.annotation.Nonnull;
@@ -69,7 +69,7 @@ public class ShieldBash extends Skill {
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
-        if (procPoint instanceof LivingAttackEvent lae && lae.getEntity() == target && DamageUtils.isMeleeAttack(lae.getSource()) && procPoint.getPhase() == EventPriority.HIGHEST) {
+        if (procPoint instanceof LivingIncomingDamageEvent lae && lae.getEntity() == target && DamageUtils.isMeleeAttack(lae.getSource()) && Skill.getPhase(procPoint) == EventPriority.HIGHEST) {
             if (lae.getSource() instanceof CombatDamageSource cds) {
                 cds.setProcSkillEffects(true);
                 cds.setSkillUsed(this);
@@ -82,7 +82,7 @@ public class ShieldBash extends Skill {
             final boolean otherwise = state == STATE.HOLSTERED;
             if ((base || otherwise)) cast(caster, target);
         }
-        if (procPoint instanceof MeleePostureEvent.Defense e && e.getAttacker() == caster && e.getPhase() == EventPriority.HIGHEST && state == STATE.ACTIVE) {
+        if (procPoint instanceof MeleePostureEvent.Defense e && e.getAttacker() == caster && Skill.getPhase(e) == EventPriority.HIGHEST && state == STATE.ACTIVE) {
             e.setPostureConsumption(performEffect(caster, target, e.getPostureConsumption() * stats.getEffectiveness()));
             caster.level().playSound(null, caster.getX(), caster.getY(), caster.getZ(), SoundEvents.ZOMBIE_ATTACK_IRON_DOOR, SoundSource.PLAYERS, 0.25f + WarDance.rand.nextFloat() * 0.5f, 0.5f + WarDance.rand.nextFloat() * 0.5f);
             markUsed(caster);
@@ -136,7 +136,7 @@ public class ShieldBash extends Skill {
             super.performEffect(caster, target, atk);
             final int time = (int) (3 * 20 * SkillUtils.getSkillEffectiveness(caster));
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, time));
-            target.addEffect(new MobEffectInstance(FootworkEffects.CONFUSION.get(), time));
+            target.addEffect(new MobEffectInstance(FootworkEffects.CONFUSION, time));
             return atk;
         }
     }

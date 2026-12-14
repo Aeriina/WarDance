@@ -34,11 +34,11 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 import javax.annotation.Nonnull;
 import java.util.HashSet;
@@ -73,9 +73,9 @@ public class Asura extends Skill {
             new MotionFrame(new Vec3(1, -0.6, 0), new Vec3(0, 0, 1.1)).setEffects(new FrameEffects().setEffects(FlyingWeaponEffect.WEAPON)),
             new MotionFrame(new Vec3(-1, -0.6, 0), new Vec3(0, 0, 1.1)).setEffects(new FrameEffects().setEffects(FlyingWeaponEffect.WEAPON))
     };
-    private static final AttributeModifier berserk = new AttributeModifier(UUID.fromString("a2124c38-73e3-4551-9df4-e06e117600c1"), "berserk twohanding bonus", 3, AttributeModifier.Operation.ADDITION);
-    private static final AttributeModifier berserk1 = new AttributeModifier(UUID.fromString("a2124c38-73e3-4551-9df4-e06e117600c1"), "berserk attack speed bonus", 0.2, AttributeModifier.Operation.MULTIPLY_TOTAL);
-    private static final AttributeModifier berserk2 = new AttributeModifier(UUID.fromString("a2124c38-73e3-4551-9df4-e06e117600c1"), "berserk attack damage reduction", -0.7, AttributeModifier.Operation.MULTIPLY_TOTAL);
+    private static final AttributeModifier berserk = new AttributeModifier(SkillUtils.uuidToId(UUID.fromString("a2124c38-73e3-4551-9df4-e06e117600c1")), 3, AttributeModifier.Operation.ADD_VALUE);
+    private static final AttributeModifier berserk1 = new AttributeModifier(SkillUtils.uuidToId(UUID.fromString("a2124c38-73e3-4551-9df4-e06e117600c1")), 0.2, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+    private static final AttributeModifier berserk2 = new AttributeModifier(SkillUtils.uuidToId(UUID.fromString("a2124c38-73e3-4551-9df4-e06e117600c1")), -0.7, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     private final HashSet<String> tag = makeTag(SkillTags.offensive, SkillTags.physical);
 
     @Override
@@ -113,26 +113,26 @@ public class Asura extends Skill {
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
         if (state == STATE.ACTIVE) {
-            if (procPoint instanceof LivingDeathEvent && procPoint.getPhase() == EventPriority.HIGHEST) {
+            if (procPoint instanceof LivingDeathEvent && Skill.getPhase(procPoint) == EventPriority.HIGHEST) {
                 StylishData.getCap(caster).addAdrenaline(0.14f);
             }
-            if (procPoint instanceof StunEvent && procPoint.getPhase() == EventPriority.HIGHEST) {
+            if (procPoint instanceof StunEvent && Skill.getPhase(procPoint) == EventPriority.HIGHEST) {
                 StylishData.getCap(caster).addAdrenaline(0.14f);
             }
             if (procPoint instanceof GrappleEvent e && e.getEntity() == caster) {
                 e.getGrapple().setHookStrength(300);
                 e.getGrapple().retract(GrappleAction.YANK);
             }
-            if (procPoint.getPhase() == EventPriority.LOWEST && procPoint instanceof LivingDamageEvent e && e.getEntity() == caster) {
-                e.setAmount(0);
+            if (Skill.getPhase(procPoint) == EventPriority.LOWEST && procPoint instanceof LivingDamageEvent.Pre e && e.getEntity() == caster) {
+                e.setNewDamage(0);
             }
-            if (procPoint.getPhase() == EventPriority.LOWEST && procPoint instanceof ConsumePostureEvent e && e.getEntity() == caster) {
+            if (Skill.getPhase(procPoint) == EventPriority.LOWEST && procPoint instanceof ConsumePostureEvent e && e.getEntity() == caster) {
                 e.setPostureConsumption(0);
             }
-            if (procPoint instanceof LivingAttackEvent lae && lae.getEntity() == target && procPoint.getPhase() == EventPriority.HIGHEST) {
+            if (procPoint instanceof LivingIncomingDamageEvent lae && lae.getEntity() == target && Skill.getPhase(procPoint) == EventPriority.HIGHEST) {
                 CombatData.getCap(caster).tickProc("canBreach");
             }
-            if (procPoint instanceof PlayInteractionEvent.Interaction e && e.getPhase() == EventPriority.HIGHEST) {
+            if (procPoint instanceof PlayInteractionEvent.Interaction e && Skill.getPhase(e) == EventPriority.HIGHEST) {
                 InteractionHand ih = e.getHand();
                 stats.flagCondition(!stats.isCondition());
                 int i = 0;
@@ -163,7 +163,7 @@ public class Asura extends Skill {
     @Override
     public boolean onStateChange(LivingEntity caster, SkillData prev, STATE from, STATE to) {
         if (from == STATE.INACTIVE && to == STATE.HOLSTERED && cast(caster, 9)) {
-            SkillUtils.addAttribute(caster, WarAttributes.TWO_HANDING.get(), berserk);
+            SkillUtils.addAttribute(caster, WarAttributes.TWO_HANDING, berserk);
             SkillUtils.addAttribute(caster, Attributes.ATTACK_SPEED, berserk1);
             SkillUtils.addAttribute(caster, Attributes.ATTACK_DAMAGE, berserk2);
             CombatUtils.triggerSteveTime(caster, 30);
@@ -197,7 +197,7 @@ public class Asura extends Skill {
         if (to == STATE.COOLING) {
             prev.setState(STATE.INACTIVE);
             StylishData.getCap(caster).resetAdrenaline();
-            SkillUtils.removeAttribute(caster, WarAttributes.TWO_HANDING.get(), berserk);
+            SkillUtils.removeAttribute(caster, WarAttributes.TWO_HANDING, berserk);
             SkillUtils.removeAttribute(caster, Attributes.ATTACK_SPEED, berserk1);
             SkillUtils.removeAttribute(caster, Attributes.ATTACK_DAMAGE, berserk2);
             FlyingWeaponData.getCap(caster).dismissWeapons("asura");

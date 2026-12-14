@@ -4,21 +4,19 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import jackiecrazy.wardance.skill.SkillCategory;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.ImageButton;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 
 import java.util.List;
 
-public class SkillCategoryButton extends ImageButton {
+public class SkillCategoryButton extends Button {
     private SkillSelectionScreen parent;
     private SkillSelectionScreen.SkillCategorySort sort;
     private List<FormattedCharSequence> d;
 
     public SkillCategoryButton(SkillSelectionScreen screen, SkillSelectionScreen.SkillCategorySort scc, List<FormattedCharSequence> display, int x, int y, int width, int height, ResourceLocation icon) {
-        super(x, y, width, height, 0, 0, 0, icon, width, height,
-                b -> screen.filterSkills(scc.cat),
-                scc.getText());
+        super(x, y, width, height, scc.getText(), b -> screen.filterSkills(scc.cat), DEFAULT_NARRATION);
         d=display;
         parent = screen;
         sort = scc;

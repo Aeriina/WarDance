@@ -19,9 +19,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 import javax.annotation.Nonnull;
 import java.util.HashSet;
@@ -56,14 +56,14 @@ public class Grapple extends Skill {
         if (state == STATE.HOLSTERED && isUnarmed(caster)) {
             if(procPoint instanceof PlayInteractionEvent.Pre pie)
                 pie.setInteraction(WeaponStats.getSweepInfo(ItemStack.EMPTY, caster, WeaponStats.AttackState.STANDING, true, InteractionHand.MAIN_HAND));
-            if (procPoint instanceof LivingAttackEvent la && la.getEntity() == target && DamageUtils.isMeleeAttack(la.getSource()) && procPoint.getPhase() == EventPriority.HIGHEST) {
+            if (procPoint instanceof LivingIncomingDamageEvent la && la.getEntity() == target && DamageUtils.isMeleeAttack(la.getSource()) && Skill.getPhase(procPoint) == EventPriority.HIGHEST) {
                 if (stats.isCondition() && caster.getLastHurtMob() == target && caster.tickCount - caster.getLastHurtMobTimestamp() < 40) {
                     performEffect(caster, target, stats);
                 } else {
                     stats.flagCondition(true);
                     caster.setLastHurtMob(target);
                 }
-            } else if (procPoint instanceof StunEvent se && se.getEntity() == target && se.getPhase() == EventPriority.LOWEST)
+            } else if (procPoint instanceof StunEvent se && se.getEntity() == target && Skill.getPhase(se) == EventPriority.LOWEST)
                 performEffect(caster, target, stats);
         }
         attackCooldown(procPoint, caster, stats);
@@ -105,7 +105,7 @@ public class Grapple extends Skill {
                 ParticleUtils.playSweepParticle(FootworkParticles.IMPACT.get(), caster, target.position(), 0, 7 * stats.getEffectiveness(), getColor(), 0);
                 //SkillUtils.createCloud(caster.level(), caster, target.getX(), target.getY(), target.getZ(), 7 * stats.getEffectiveness(), ParticleTypes.LARGE_SMOKE);
                 for (LivingEntity entity : target.level().getEntitiesOfClass(LivingEntity.class, target.getBoundingBoxForCulling().inflate(7 * stats.getEffectiveness()), a -> !TargetingUtils.isAlly(a, caster))) {
-                    entity.addEffect(new MobEffectInstance(FootworkEffects.UNSTEADY.get(), 40));
+                    entity.addEffect(new MobEffectInstance(FootworkEffects.UNSTEADY, 40));
                     MobilityUtils.knockBack(entity, target, 0.6f, true, false);
                     CombatData.getCap(entity).consumePosture(caster, overflow / -2);
                 }

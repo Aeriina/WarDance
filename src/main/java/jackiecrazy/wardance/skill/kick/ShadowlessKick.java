@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.skill.kick;
+import jackiecrazy.wardance.skill.Skill;
 
 import jackiecrazy.footwork.api.CombatDamageSource;
 import jackiecrazy.footwork.api.FootworkDamageArchetype;
@@ -16,10 +17,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 public class ShadowlessKick extends Kick {
 
@@ -81,7 +82,7 @@ public class ShadowlessKick extends Kick {
 
     @Override
     protected void attackCooldown(Event e, LivingEntity caster, SkillData stats) {
-        if (e instanceof LivingAttackEvent && ((LivingAttackEvent) e).getEntity() != caster && (stats.getState() == STATE.INACTIVE || stats.getState() == STATE.HOLSTERED) && e.getPhase() == EventPriority.HIGHEST) {
+        if (e instanceof LivingIncomingDamageEvent && ((LivingIncomingDamageEvent) e).getEntity() != caster && (stats.getState() == STATE.INACTIVE || stats.getState() == STATE.HOLSTERED) && Skill.getPhase(e) == EventPriority.HIGHEST) {
             stats.setDuration(Math.min(7, stats.getDuration() + 1));
             stats.markDirty();
             stats.setMaxDuration(7);
@@ -100,10 +101,10 @@ public class ShadowlessKick extends Kick {
             SkillCastEvent sce = new SkillCastEvent(caster, target, this, SkillUtils.getSkillEffectiveness(caster), 0, 0, false, stats.getArbitraryFloat());
             if (stats.getArbitraryFloat() != 0) {
                 sre.setSpirit(0);
-                MinecraftForge.EVENT_BUS.post(sre);
+                NeoForge.EVENT_BUS.post(sre);
                 if (sre.isCanceled()) return false;
                 sce = initializeCast(caster, target, SkillUtils.getSkillEffectiveness(caster), 0, 0, false, stats.getArbitraryFloat());
-                MinecraftForge.EVENT_BUS.post(sce);
+                NeoForge.EVENT_BUS.post(sce);
             }
             stats.addArbitraryFloat(1);
             float mult = 1;

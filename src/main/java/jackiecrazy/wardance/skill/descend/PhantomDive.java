@@ -9,9 +9,9 @@ import jackiecrazy.wardance.skill.Skill;
 import jackiecrazy.wardance.skill.SkillData;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.event.entity.living.LivingFallEvent;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
+import net.neoforged.bus.api.Event;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.Nonnull;
@@ -62,7 +62,7 @@ public class PhantomDive extends Skill {
                 }
             }
             if (length >= 600) completeChallenge(caster);
-            if (length > 0) e.getEntity().addEffect(new MobEffectInstance(FootworkEffects.PARALYSIS.get(), length));
+            if (length > 0) e.getEntity().addEffect(new MobEffectInstance(FootworkEffects.PARALYSIS, length));
             e.setAwareness(awareness);
             stats.setArbitraryFloat((float) caster.getY());
             caster.fallDistance = 0;

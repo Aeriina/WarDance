@@ -21,10 +21,10 @@ import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.living.MobEffectEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 import javax.annotation.Nonnull;
 import java.util.HashSet;
@@ -77,12 +77,12 @@ public class JackpotMarksman extends Skill {
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
         if (state == STATE.ACTIVE) {
-            if (procPoint instanceof MobEffectEvent.Added le && le.getEffectSource() == caster && procPoint.getPhase() == EventPriority.HIGHEST) {
-                if (le.getEffectInstance().getEffect().getCategory() == MobEffectCategory.BENEFICIAL)
+            if (procPoint instanceof MobEffectEvent.Added le && le.getEffectSource() == caster && Skill.getPhase(procPoint) == EventPriority.HIGHEST) {
+                if (le.getEffectInstance().getEffect().value().getCategory() == MobEffectCategory.BENEFICIAL)
                     stats.addArbitraryFloat(le.getEffectInstance().getAmplifier() + 1);
             }
-            if (procPoint.getPhase() == EventPriority.LOWEST && procPoint instanceof LivingDamageEvent e && e.getEntity() == target) {
-                stats.addArbitraryFloat(e.getAmount() / 10);
+            if (Skill.getPhase(procPoint) == EventPriority.LOWEST && procPoint instanceof LivingDamageEvent.Pre e && e.getEntity() == target) {
+                stats.addArbitraryFloat(e.getNewDamage() / 10);
             }
             if (procPoint instanceof GainAdrenalineEvent gme) {
                 gme.setQuantity(0);
@@ -118,7 +118,7 @@ public class JackpotMarksman extends Skill {
 
         //fwe.yeet(pos, strength);
         fwe.setInteractionRange(1f);
-        fwe.setEmbedActions(List.of(ActionJsonAdapters.gson.fromJson(ActionSets.moves.get(new ResourceLocation("wardance:expire_10s")), Action[].class)));
+        fwe.setEmbedActions(List.of(ActionJsonAdapters.gson.fromJson(ActionSets.moves.get(ResourceLocation.parse("wardance:expire_10s")), Action[].class)));
         fwe.setHitInfo(new HitInfo(0, 1, 1, true, true, damage));
         caster.level().addFreshEntity(fwe);
     }

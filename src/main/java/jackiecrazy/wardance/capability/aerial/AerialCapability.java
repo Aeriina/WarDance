@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.capability.aerial;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 
 import jackiecrazy.wardance.api.WarAttributes;
 import jackiecrazy.wardance.networking.CombatChannel;
@@ -10,8 +11,7 @@ import net.minecraft.util.Tuple;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraftforge.common.ForgeMod;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -49,14 +49,14 @@ public class AerialCapability implements IAerialMode {
             final Entity bound = bind.get();
 
             if (bound instanceof LivingEntity p) {
-                if (isAerialMode()) spd *= 0.7 * p.getAttributeValue(WarAttributes.AIR_GRAVITY.get());
+                if (isAerialMode()) spd *= 0.7 * p.getAttributeValue(WarAttributes.AIR_GRAVITY);
                 if (spd == speed) return;
                 //fixme the server is not aware of the player's wall state so updating attribute causes them to rapidly start sliding down
-                p.getAttribute(ForgeMod.ENTITY_GRAVITY.get()).removeModifier(GRAVITY);
-                p.getAttribute(ForgeMod.ENTITY_GRAVITY.get()).addTransientModifier(new AttributeModifier(GRAVITY, "time slow", spd - 1, AttributeModifier.Operation.MULTIPLY_TOTAL));
+                p.getAttribute(Attributes.GRAVITY).removeModifier(SkillUtils.uuidToId(GRAVITY));
+                p.getAttribute(Attributes.GRAVITY).addTransientModifier(new AttributeModifier(SkillUtils.uuidToId(GRAVITY), spd - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
             }
             if (!bound.level().isClientSide)
-                CombatChannel.INSTANCE.send(PacketDistributor.TRACKING_ENTITY.with(() -> bound), new UpdateAerialGravityPacket(bound.getId(), spd, longest));
+                PacketDistributor.sendToPlayersTrackingEntity(bound, new UpdateAerialGravityPacket(bound.getId(), spd, longest));
         }
         speed = spd;
 
@@ -72,11 +72,11 @@ public class AerialCapability implements IAerialMode {
         //todo save
         aerial = ticks;
         if (ticks > 0) bind.get().setOnGround(false);
-        //SkillUtils.removeAttribute(p, ForgeMod.ENTITY_GRAVITY.get(), GRAVITY1);
+        //SkillUtils.removeAttribute(p, Attributes.GRAVITY, GRAVITY1);
 //        if (bind != null && bind.get() instanceof Player p) {
 //            if (toggle)
-//                SkillUtils.modifyAttribute(p, ForgeMod.ENTITY_GRAVITY.get(), GRAVITY1, p.getAttributeValue(WarAttributes.AIR_GRAVITY.get()) - 1, AttributeModifier.Operation.MULTIPLY_TOTAL);
-//            else SkillUtils.removeAttribute(p, ForgeMod.ENTITY_GRAVITY.get(), GRAVITY1);
+//                SkillUtils.modifyAttribute(p, Attributes.GRAVITY, GRAVITY1, p.getAttributeValue(WarAttributes.AIR_GRAVITY) - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+//            else SkillUtils.removeAttribute(p, Attributes.GRAVITY, GRAVITY1);
 //        }
         recalculateSpeed();
     }
@@ -87,7 +87,7 @@ public class AerialCapability implements IAerialMode {
         if (bind != null) {
             final Entity bound = bind.get();
             if (!bound.level().isClientSide)
-                CombatChannel.INSTANCE.send(PacketDistributor.TRACKING_ENTITY.with(() -> bound), new UpdateAerialStallPacket(bound.getId(), stall));
+                PacketDistributor.sendToPlayersTrackingEntity(bound, new UpdateAerialStallPacket(bound.getId(), stall));
         }
     }
 
@@ -148,13 +148,13 @@ public class AerialCapability implements IAerialMode {
         this.state = state;
         if (bind.get() instanceof LivingEntity e) {
             if (state.noGravity) {
-                SkillUtils.modifyAttribute(e, ForgeMod.ENTITY_GRAVITY.get(), WALL_GRAV, -1, AttributeModifier.Operation.MULTIPLY_TOTAL);
+                SkillUtils.modifyAttribute(e, Attributes.GRAVITY, WALL_GRAV, -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
             } else
-                SkillUtils.removeAttribute(e, ForgeMod.ENTITY_GRAVITY.get(), WALL_GRAV);
+                SkillUtils.removeAttribute(e, Attributes.GRAVITY, WALL_GRAV);
             if (state == WallState.NONE) {
                 //temporarily stick on the surface
                 noOffFor(5);
-                //CombatChannel.INSTANCE.sendToServer(new UpdateWallPacket(state));
+                //PacketDistributor.sendToServer(new UpdateWallPacket(state));
             } else noOffFor(0);
         }
         return true;

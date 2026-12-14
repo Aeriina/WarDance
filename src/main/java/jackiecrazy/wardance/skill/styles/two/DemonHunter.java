@@ -1,4 +1,6 @@
 package jackiecrazy.wardance.skill.styles.two;
+import jackiecrazy.wardance.skill.Skill;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 
 import jackiecrazy.footwork.capability.resources.CombatData;
 import jackiecrazy.wardance.WarDance;
@@ -24,22 +26,22 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.ForgeMod;
-import net.minecraftforge.event.entity.ProjectileImpactEvent;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 import org.jetbrains.annotations.Nullable;
 
 import java.awt.*;
 import java.util.UUID;
 
-@Mod.EventBusSubscriber(modid = WarDance.MODID)
+@EventBusSubscriber(modid = WarDance.MODID)
 public class DemonHunter extends ColorRestrictionStyle {
-    private static final AttributeModifier reach = new AttributeModifier(UUID.fromString("abe24c38-73e3-4191-9df4-e06e117699c1"), "demon hunter bonus", 3, AttributeModifier.Operation.ADDITION);
+    private static final AttributeModifier reach = new AttributeModifier(SkillUtils.uuidToId(UUID.fromString("abe24c38-73e3-4191-9df4-e06e117699c1")), 3, AttributeModifier.Operation.ADD_VALUE);
 
     public DemonHunter() {
         super(3, false, SkillColors.cyan);
@@ -63,11 +65,11 @@ public class DemonHunter extends ColorRestrictionStyle {
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, @Nullable LivingEntity target) {
-        if(procPoint.getPhase() != EventPriority.LOWEST)return;
+        if(Skill.getPhase(procPoint) != EventPriority.LOWEST)return;
         if(procPoint instanceof PlayInteractionEvent.Interaction){
-            SkillUtils.removeAttribute(caster, ForgeMod.ENTITY_REACH.get(), reach);
+            SkillUtils.removeAttribute(caster, Attributes.ENTITY_INTERACTION_RANGE, reach);
         }
-        if (procPoint instanceof LivingAttackEvent a && DamageUtils.isMeleeAttack(a.getSource()) && target != null && a.getEntity() != caster) {
+        if (procPoint instanceof LivingIncomingDamageEvent a && DamageUtils.isMeleeAttack(a.getSource()) && target != null && a.getEntity() != caster) {
             if (!Marks.getCap(target).isMarked(this))  mark(caster, target, 3);
         }
         if(procPoint instanceof KickEvent ke && ke.getEntity()==caster){
@@ -76,18 +78,18 @@ public class DemonHunter extends ColorRestrictionStyle {
                     MobilityUtils.knockBack(caster, target, 1, true, true);
                     Vec3 vec = caster.getDeltaMovement();
                     caster.lerpMotion(vec.x, vec.y + 1, vec.z);
-                    if (SkillUtils.hasAttribute(caster, ForgeMod.ENTITY_REACH.get(), reach))
+                    if (SkillUtils.hasAttribute(caster, Attributes.ENTITY_INTERACTION_RANGE, reach))
                         completeChallenge(caster);
                 }
             }
-            SkillUtils.removeAttribute(caster, ForgeMod.ENTITY_REACH.get(), reach);
+            SkillUtils.removeAttribute(caster, Attributes.ENTITY_INTERACTION_RANGE, reach);
         }
         if (procPoint instanceof BasicSweepEvent se) {
-            if (!caster.onGround() || caster.getAttribute(ForgeMod.ENTITY_REACH.get()).hasModifier(reach)) {
+            if (!caster.onGround() || caster.getAttribute(Attributes.ENTITY_INTERACTION_RANGE).hasModifier(reach.id())) {
                 se.setColor(Color.CYAN);
             }
         }
-        if (procPoint instanceof LivingEntityUseItemEvent.Tick e && e.getPhase() == EventPriority.HIGHEST) {
+        if (procPoint instanceof LivingEntityUseItemEvent.Tick e && Skill.getPhase(e) == EventPriority.HIGHEST) {
             if (!caster.level().isClientSide && !caster.onGround()) {
                 if (!e.getItem().is(WeaponStats.DEMON_HUNTER_CHARGE_RANGED))
                     return;
@@ -105,6 +107,6 @@ public class DemonHunter extends ColorRestrictionStyle {
 
     @Override
     public void onMarkEnd(LivingEntity caster, LivingEntity target, SkillData sd) {
-        CasterData.getCap(caster).getSkillData(this).ifPresent(a -> SkillUtils.addAttribute(caster, ForgeMod.ENTITY_REACH.get(), reach));
+        CasterData.getCap(caster).getSkillData(this).ifPresent(a -> SkillUtils.addAttribute(caster, Attributes.ENTITY_INTERACTION_RANGE, reach));
     }
 }

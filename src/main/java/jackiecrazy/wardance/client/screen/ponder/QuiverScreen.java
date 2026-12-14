@@ -14,8 +14,8 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 import java.awt.*;
 import java.util.Arrays;
@@ -24,7 +24,7 @@ import java.util.Iterator;
 @OnlyIn(Dist.CLIENT)
 public class QuiverScreen extends AbstractContainerScreen<QuiverMenu> {
 
-    private static final ResourceLocation TEXTURE = new ResourceLocation("wardance", "textures/gui/quiver_gui.png");
+    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath("wardance", "textures/gui/quiver_gui.png");
     private final QuiverData capability;
 
     public QuiverScreen(QuiverMenu menu, Inventory playerInventory, Component title) {
@@ -91,7 +91,7 @@ public class QuiverScreen extends AbstractContainerScreen<QuiverMenu> {
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(guiGraphics);
+        this.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         this.renderTooltip(guiGraphics, mouseX, mouseY);
     }

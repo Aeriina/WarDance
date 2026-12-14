@@ -9,7 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 import java.awt.*;
 
 public class PassiveButton extends SkillSelectionButton {
-    private static final ResourceLocation passive = new ResourceLocation(WarDance.MODID, "textures/skill/passive.png");
+    private static final ResourceLocation passive = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "textures/skill/passive.png");
 
     public PassiveButton(SkillSelectionScreen sss, int xIn, int yIn, int sides, int index) {
         super(xIn, yIn, sides, sides, 0, 0, 0, passive, (a) -> {});

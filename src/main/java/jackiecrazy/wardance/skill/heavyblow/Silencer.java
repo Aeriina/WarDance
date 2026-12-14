@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.skill.heavyblow;
+import net.neoforged.neoforge.common.util.TriState;
 
 import jackiecrazy.footwork.capability.resources.CombatData;
 import jackiecrazy.footwork.utils.StealthUtils;
@@ -10,16 +11,17 @@ import jackiecrazy.wardance.skill.SkillData;
 import jackiecrazy.wardance.registries.WarSkills;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.player.CriticalHitEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 
 import javax.annotation.Nullable;
 import java.util.HashSet;
 
-@Mod.EventBusSubscriber(modid = WarDance.MODID)
+@EventBusSubscriber(modid = WarDance.MODID)
 public class Silencer extends HeavyBlow {
     private final HashSet<String> tag = makeTag("physical", ProcPoints.disable_shield, ProcPoints.melee, ProcPoints.normal_attack, ProcPoints.modify_crit, ProcPoints.recharge_normal, ProcPoints.afflict_tick);
 
@@ -66,7 +68,7 @@ public class Silencer extends HeavyBlow {
             final int i = (int) (60 * stats.getEffectiveness());
             CombatData.getCap(target).setHandBind(InteractionHand.MAIN_HAND, i);
             CombatData.getCap(target).setHandBind(InteractionHand.OFF_HAND, i);
-            procPoint.setResult(Event.Result.ALLOW);
+            che.setCriticalHit(true);
             mark(caster, target, i / 20f);
         } else if (state == STATE.COOLING) stats.decrementDuration();
     }

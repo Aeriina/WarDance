@@ -1,12 +1,13 @@
 package jackiecrazy.wardance.event;
+import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.bus.api.ICancellableEvent;
 
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.eventbus.api.Cancelable;
 
-public abstract class MeleePostureEvent extends ConsumePostureEvent {
+public class MeleePostureEvent extends ConsumePostureEvent implements ICancellableEvent {
     protected final LivingEntity attacker;
     protected final InteractionHand attackingHand;
     protected final ItemStack attackingStack;
@@ -58,7 +59,7 @@ public abstract class MeleePostureEvent extends ConsumePostureEvent {
      * Listening to this event might cause your code to run three times per block, so be careful.
      * Block and parry are cancelable. Canceling them causes the subsequent block/parry action to not run.
      */
-    public abstract static class Defense extends MeleePostureEvent {
+    public static class Defense extends MeleePostureEvent {
         protected final InteractionHand defendingHand;
         final boolean originally;
         private final ItemStack defendingStack;
@@ -92,7 +93,7 @@ public abstract class MeleePostureEvent extends ConsumePostureEvent {
             return defendingStack;
         }
 
-        public abstract boolean success();
+        public boolean success() { return false; }
 
         public float getRallyPercentage() {
             return rallyPercentage;
@@ -130,9 +131,7 @@ public abstract class MeleePostureEvent extends ConsumePostureEvent {
     /**
      * by convention you should only use this for what happens on a block
      */
-    @HasResult
-    @Cancelable
-    public static class Block extends Defense {
+            public static class Block extends Defense {
 
         public Block(LivingEntity entity,
                      LivingEntity seme,
@@ -152,7 +151,7 @@ public abstract class MeleePostureEvent extends ConsumePostureEvent {
 
 
         public boolean success() {
-            return getResult() == Result.ALLOW || (originally && getResult() == Result.DEFAULT);
+            return getResult() == TriState.TRUE || (originally && getResult() == TriState.DEFAULT);
         }
 
         @Override
@@ -164,9 +163,7 @@ public abstract class MeleePostureEvent extends ConsumePostureEvent {
     /**
      * by convention you should only use this for what happens on a parry
      */
-    @HasResult
-    @Cancelable
-    public static class Parry extends Defense {
+            public static class Parry extends Defense {
 
         public Parry(LivingEntity entity,
                      LivingEntity seme,
@@ -185,7 +182,7 @@ public abstract class MeleePostureEvent extends ConsumePostureEvent {
         }
 
         public boolean success() {
-            return getResult() == Result.ALLOW || (originally && getResult() == Result.DEFAULT);
+            return getResult() == TriState.TRUE || (originally && getResult() == TriState.DEFAULT);
         }
         @Override
         public TYPE getType() {
@@ -196,9 +193,7 @@ public abstract class MeleePostureEvent extends ConsumePostureEvent {
     /**
      * by convention you should only use this for what happens on a parry
      */
-    @HasResult
-    @Cancelable
-    public static class Environment extends Parry {
+            public static class Environment extends Parry {
 
         public Environment(LivingEntity entity,
                            boolean canParry,

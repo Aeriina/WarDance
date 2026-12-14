@@ -1,23 +1,33 @@
 package jackiecrazy.wardance.loot;
 
-import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import jackiecrazy.wardance.WarDance;
 import jackiecrazy.wardance.config.LootConfig;
 import jackiecrazy.wardance.items.ScrollItem;
 import jackiecrazy.wardance.skill.Skill;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
-import net.minecraftforge.common.loot.IGlobalLootModifier;
-import net.minecraftforge.common.loot.LootModifier;
+import net.neoforged.neoforge.common.loot.IGlobalLootModifier;
+import net.neoforged.neoforge.common.loot.LootModifier;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 /**
  * credits to Shadows-of-Fire
  */
 public class ScrollLootModifier extends LootModifier {
 
-    public static final Codec<ScrollLootModifier> CODEC = RecordCodecBuilder.create(inst -> codecStart(inst).apply(inst, ScrollLootModifier::new));
+    public static final DeferredRegister<MapCodec<? extends IGlobalLootModifier>> LOOT_MODIFIERS =
+            DeferredRegister.create(NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, WarDance.MODID);
+
+    public static final MapCodec<ScrollLootModifier> CODEC = RecordCodecBuilder.mapCodec(inst -> codecStart(inst).apply(inst, ScrollLootModifier::new));
+
+    public static final DeferredHolder<MapCodec<? extends IGlobalLootModifier>, MapCodec<ScrollLootModifier>> SCROLLS =
+            LOOT_MODIFIERS.register("scrolls", () -> CODEC);
 
     protected ScrollLootModifier(LootItemCondition[] conditionsIn) {
         super(conditionsIn);
@@ -50,7 +60,7 @@ public class ScrollLootModifier extends LootModifier {
     }
 
     @Override
-    public Codec<? extends IGlobalLootModifier> codec() {
+    public MapCodec<? extends IGlobalLootModifier> codec() {
         return CODEC;
     }
 }

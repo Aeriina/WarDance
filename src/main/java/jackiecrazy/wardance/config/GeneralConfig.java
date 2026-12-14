@@ -1,16 +1,17 @@
 package jackiecrazy.wardance.config;
 
 import jackiecrazy.wardance.WarDance;
-import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import org.apache.commons.lang3.tuple.Pair;
 
-@Mod.EventBusSubscriber(modid = WarDance.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = WarDance.MODID, bus = EventBusSubscriber.Bus.MOD)
 public class GeneralConfig {
     public static final GeneralConfig CONFIG;
-    public static final ForgeConfigSpec CONFIG_SPEC;
+    public static final ModConfigSpec CONFIG_SPEC;
     public static boolean elenai, elenaiP, elenaiC, blindness;
     public static float weakness;
     public static float hunger;
@@ -22,27 +23,27 @@ public class GeneralConfig {
     public static boolean betterSweep;
 
     static {
-        final Pair<GeneralConfig, ForgeConfigSpec> specPair = new ForgeConfigSpec.Builder().configure(GeneralConfig::new);
+        final Pair<GeneralConfig, ModConfigSpec> specPair = new ModConfigSpec.Builder().configure(GeneralConfig::new);
         CONFIG = specPair.getLeft();
         CONFIG_SPEC = specPair.getRight();
     }
 
-    private final ForgeConfigSpec.BooleanValue _betterSweep;
-    private final ForgeConfigSpec.BooleanValue _sweepDurability;
-    private final ForgeConfigSpec.BooleanValue _elenai;
-    private final ForgeConfigSpec.BooleanValue _elenaiP;
-    private final ForgeConfigSpec.BooleanValue _elenaiC;
-    private final ForgeConfigSpec.BooleanValue _blindness;
-    private final ForgeConfigSpec.DoubleValue _nausea;
-    private final ForgeConfigSpec.DoubleValue _poison;
-    private final ForgeConfigSpec.DoubleValue _weakness;
-    private final ForgeConfigSpec.DoubleValue _hunger;
-    private final ForgeConfigSpec.DoubleValue _luck;
-    private final ForgeConfigSpec.BooleanValue _resistance;
-    private final ForgeConfigSpec.BooleanValue _dual;
-    private final ForgeConfigSpec.BooleanValue _debug, _testing;
+    private final ModConfigSpec.BooleanValue _betterSweep;
+    private final ModConfigSpec.BooleanValue _sweepDurability;
+    private final ModConfigSpec.BooleanValue _elenai;
+    private final ModConfigSpec.BooleanValue _elenaiP;
+    private final ModConfigSpec.BooleanValue _elenaiC;
+    private final ModConfigSpec.BooleanValue _blindness;
+    private final ModConfigSpec.DoubleValue _nausea;
+    private final ModConfigSpec.DoubleValue _poison;
+    private final ModConfigSpec.DoubleValue _weakness;
+    private final ModConfigSpec.DoubleValue _hunger;
+    private final ModConfigSpec.DoubleValue _luck;
+    private final ModConfigSpec.BooleanValue _resistance;
+    private final ModConfigSpec.BooleanValue _dual;
+    private final ModConfigSpec.BooleanValue _debug, _testing;
 
-    public GeneralConfig(ForgeConfigSpec.Builder b) {
+    public GeneralConfig(ModConfigSpec.Builder b) {
         //feature toggle, resource, defense, compat, stealth, lists
         b.push("general");
         _debug = b.translation("wardance.config.debug").comment("primarily tells you how much damage was applied before and after armor. These will only appear in debug.log.").define("enable debug messages", false);
@@ -90,7 +91,12 @@ public class GeneralConfig {
     }
 
     @SubscribeEvent
-    public static void loadConfig(ModConfigEvent e) {
+    public static void onConfigLoad(ModConfigEvent.Loading e) { loadConfig(e); }
+
+    @SubscribeEvent
+    public static void onConfigReload(ModConfigEvent.Reloading e) { loadConfig(e); }
+
+    private static void loadConfig(ModConfigEvent e) {
         if (e.getConfig().getSpec() == CONFIG_SPEC) {
             if(GeneralConfig.debug)
                WarDance.LOGGER.debug("loading general config!");

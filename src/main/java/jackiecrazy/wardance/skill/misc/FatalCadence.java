@@ -6,8 +6,8 @@ import jackiecrazy.wardance.skill.SkillData;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 import java.util.HashSet;
 
@@ -20,10 +20,10 @@ public class FatalCadence extends Skill {
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
-        if (procPoint instanceof SkillCastEvent sre && procPoint.getPhase() == EventPriority.HIGHEST) {
+        if (procPoint instanceof SkillCastEvent sre && Skill.getPhase(procPoint) == EventPriority.HIGHEST) {
             stats.setMaxDuration(4);
             stats.decrementDuration(1);
-            caster.level().playSound(null, caster.getX(), caster.getY(), caster.getZ(), SoundEvents.NOTE_BLOCK_XYLOPHONE.get(), SoundSource.PLAYERS, 0.5f + 0.25f * (4 - stats.getDuration()), 0.5f + 0.25f * (4 - stats.getDuration()));
+            caster.level().playSound(null, caster.getX(), caster.getY(), caster.getZ(), SoundEvents.NOTE_BLOCK_XYLOPHONE.value(), SoundSource.PLAYERS, 0.5f + 0.25f * (4 - stats.getDuration()), 0.5f + 0.25f * (4 - stats.getDuration()));
             if (stats.getDuration() <= 0) {
                 stats.setDuration(4);
                 sre.setEffectiveness(sre.getEffectiveness() + 0.4);

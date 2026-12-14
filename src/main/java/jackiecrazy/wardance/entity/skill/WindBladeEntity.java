@@ -3,7 +3,6 @@ package jackiecrazy.wardance.entity.skill;
 import jackiecrazy.footwork.api.CombatDamageSource;
 import jackiecrazy.footwork.entity.flyingweapon.FlyingItemEntity;
 import jackiecrazy.footwork.entity.flyingweapon.FlyingWeaponEffect;
-import jackiecrazy.footwork.entity.flyingweapon.FlyingWeaponState;
 import jackiecrazy.footwork.move.motionframe.HitInfo;
 import jackiecrazy.footwork.utils.TargetingUtils;
 import jackiecrazy.wardance.WarDance;
@@ -41,7 +40,7 @@ public class WindBladeEntity extends ThrownWeaponEntity {
                            Level level) {
         super(type, level);
         setPierce(9999);
-        setState(FlyingWeaponState.THROW_TRACK);
+        setState(FlyingItemEntity.STATE.THROW_TRACK);
         setFlourish(false);
         setFake(true);
         setGravity(0);

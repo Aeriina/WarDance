@@ -1,5 +1,7 @@
 /*
 package jackiecrazy.wardance.capability.resources;
+import net.neoforged.neoforge.common.util.TriState;
+import jackiecrazy.wardance.utils.SkillUtils;
 
 import jackiecrazy.footwork.api.FootworkAttributes;
 import jackiecrazy.footwork.capability.resources.CombatData;
@@ -36,10 +38,10 @@ import net.minecraft.world.entity.monster.Skeleton;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.bus.api.Event;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.ref.WeakReference;
@@ -62,8 +64,8 @@ public class CombatCapability implements ICombatCapability {
 
     public static final UUID WOUND = UUID.fromString("982bbbb2-bbd0-4166-801a-560d1a4149c8");
     public static final int EVADE_CHARGE = 2000;//100 seconds
-    private static final AttributeModifier EXPOSEA = new AttributeModifier(WOUND, "expose penalty", -10, AttributeModifier.Operation.MULTIPLY_TOTAL);
-    private static final AttributeModifier STAGGER = new AttributeModifier(WOUND, "stagger penalty", -0.5, AttributeModifier.Operation.MULTIPLY_TOTAL);
+    private static final AttributeModifier EXPOSEA = new AttributeModifier(SkillUtils.uuidToId(WOUND), -10, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+    private static final AttributeModifier STAGGER = new AttributeModifier(SkillUtils.uuidToId(WOUND), -0.5, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     private final WeakReference<LivingEntity> dude;
     int lastRangeTick = 0;
     HashMap<UUID, Integer> fractures = new HashMap<>();
@@ -141,10 +143,10 @@ public class CombatCapability implements ICombatCapability {
     public float addMight(float amount) {
         double grace = ResourceConfig.qiGrace;
         if (dude.get() != null) {
-            amount *= dude.get().getAttributeValue(WarAttributes.MIGHT_GEN.get());
+            amount *= dude.get().getAttributeValue(WarAttributes.MIGHT_GEN);
         }
         GainAdrenalineEvent gme = new GainAdrenalineEvent(dude.get(), amount);
-        MinecraftForge.EVENT_BUS.post(gme);
+        NeoForge.EVENT_BUS.post(gme);
         if (gme.isCanceled()) return -1;
         amount = gme.getQuantity();
         float temp = might + amount;
@@ -157,18 +159,18 @@ public class CombatCapability implements ICombatCapability {
     @Override
     public boolean consumeMight(float amount, float above) {
         ConsumeMightEvent cse = new ConsumeMightEvent(dude.get(), amount, above);
-        MinecraftForge.EVENT_BUS.post(cse);
+        NeoForge.EVENT_BUS.post(cse);
         amount = cse.getAmount();
         final boolean lacking = might - amount < above;
         if (cse.isCanceled()) {
-            return cse.getResult() == Event.Result.ALLOW || (cse.getResult() != Event.Result.DENY && !lacking);
+            return cse.getResult() == TriState.TRUE || (cse.getResult() != TriState.FALSE && !lacking);
         }
 
-        if (cse.getResult() == Event.Result.DEFAULT && lacking) return false;
+        if (cse.getResult() == TriState.DEFAULT && lacking) return false;
         amount = Math.min(amount, might - above);
         might -= amount;
         addRank(amount / 3);
-        return cse.getResult() != Event.Result.DENY;
+        return cse.getResult() != TriState.FALSE;
     }
 
     @Override
@@ -200,9 +202,9 @@ public class CombatCapability implements ICombatCapability {
     @Override
     public float addSpirit(float amount) {
         if (dude.get() != null)
-            amount *= dude.get().getAttributeValue(WarAttributes.SPIRIT_GAIN.get());
+            amount *= dude.get().getAttributeValue(WarAttributes.SPIRIT_GAIN);
         GainSpiritEvent cse = new GainSpiritEvent(dude.get(), amount);
-        MinecraftForge.EVENT_BUS.post(cse);
+        NeoForge.EVENT_BUS.post(cse);
         amount = cse.getQuantity();
         float overflow = Math.max(0, spirit + amount - getMaxSpirit());
         setSpirit(spirit + amount);
@@ -212,20 +214,20 @@ public class CombatCapability implements ICombatCapability {
     @Override
     public boolean consumeSpirit(float amount, float above) {
         ConsumeSpiritEvent cse = new ConsumeSpiritEvent(dude.get(), amount, above);
-        MinecraftForge.EVENT_BUS.post(cse);
+        NeoForge.EVENT_BUS.post(cse);
         amount = cse.getAmount();
         final boolean lacking = spirit - amount < above;
         if (cse.isCanceled()) {
-            return cse.getResult() == Event.Result.ALLOW || (cse.getResult() != Event.Result.DENY && !lacking);
+            return cse.getResult() == TriState.TRUE || (cse.getResult() != TriState.FALSE && !lacking);
         }
 
-        if (cse.getResult() == Event.Result.DEFAULT && lacking) return false;
+        if (cse.getResult() == TriState.DEFAULT && lacking) return false;
         amount = Math.min(amount, spirit - above);
         spirit -= amount;
         addRank(amount / 5);
         double cd = ResourceConfig.spiritCD;
         setSpiritGrace((int) cd);
-        return cse.getResult() != Event.Result.DENY;
+        return cse.getResult() != TriState.FALSE;
     }
 
     @Override
@@ -257,9 +259,9 @@ public class CombatCapability implements ICombatCapability {
     @Override
     public float addPosture(float amount) {
         if (dude.get() != null)
-            amount *= dude.get().getAttributeValue(WarAttributes.POSTURE_GAIN.get());
+            amount *= dude.get().getAttributeValue(WarAttributes.POSTURE_GAIN);
         GainPostureEvent cse = new GainPostureEvent(dude.get(), amount);
-        MinecraftForge.EVENT_BUS.post(cse);
+        NeoForge.EVENT_BUS.post(cse);
         amount = cse.getQuantity();
         float overflow = Math.max(0, posture + amount - getMaxPosture());
         setPosture(posture + amount);
@@ -284,12 +286,12 @@ public class CombatCapability implements ICombatCapability {
             amount *= (1 - (elb.getEffect(MobEffects.DAMAGE_RESISTANCE).getAmplifier() + 1) * 0.2f);
         //event for oodles of compat
         ConsumePostureEvent cpe = new ConsumePostureEvent(elb, assailant, amount, above);
-        MinecraftForge.EVENT_BUS.post(cpe);
+        NeoForge.EVENT_BUS.post(cpe);
         //cancel consumption if... canceled
         if (cpe.isCanceled()) return 0;
         amount = cpe.getAmount();
         //test if posture forced to breach cap UPDATE: no more hard caps in 1.19!
-//        if (cpe.getResult() != Event.Result.ALLOW && amount > getTrueMaxPosture() * CombatConfig.posCap && !force) {
+//        if (cpe.getResult() != TriState.TRUE && amount > getTrueMaxPosture() * CombatConfig.posCap && !force) {
 //            //hard cap per attack, knock back
 //            ret = amount - getTrueMaxPosture() * CombatConfig.posCap;
 //            amount = getTrueMaxPosture() * CombatConfig.posCap;
@@ -308,9 +310,9 @@ public class CombatCapability implements ICombatCapability {
             float prev = posture;
             posture = 0;
             if (addFracture(assailant, 1)) {
-                final boolean knockdown = elb.hasEffect(FootworkEffects.UNSTEADY.get());
+                final boolean knockdown = elb.hasEffect(FootworkEffects.UNSTEADY);
                 StunEvent se = new StunEvent(elb, assailant, knockdown ? CombatConfig.knockdownDuration : CombatConfig.staggerDuration, knockdown);
-                MinecraftForge.EVENT_BUS.post(se);
+                NeoForge.EVENT_BUS.post(se);
                 if (se.isCanceled()) {
                     posture = prev;
                     return 0f;
@@ -318,7 +320,7 @@ public class CombatCapability implements ICombatCapability {
                 elb.stopUsingItem();
                 if (se.isKnockdown()) {
                     knockdown(se.getLength());
-                    elb.removeEffect(FootworkEffects.UNSTEADY.get());
+                    elb.removeEffect(FootworkEffects.UNSTEADY);
                 } else stun(se.getLength());
                 if (assailant != null)
                     CombatData.getCap(assailant).addRank(se.isKnockdown() ? 0.2f : 0.1f);
@@ -460,12 +462,12 @@ public class CombatCapability implements ICombatCapability {
     @Override
     public boolean addFracture(@Nullable LivingEntity livingEntity, int i) {
         FractureEvent fe = new FractureEvent(dude.get(), i, livingEntity);
-        MinecraftForge.EVENT_BUS.post(fe);
+        NeoForge.EVENT_BUS.post(fe);
         if (fe.isCanceled()) return true;
         i = fe.getAmount();
         if (getFractureCount() + i >= getMaxFracture()) {
             ExposeEvent se = new ExposeEvent(dude.get(), livingEntity, CombatConfig.exposeDuration); //magic number
-            MinecraftForge.EVENT_BUS.post(se);
+            NeoForge.EVENT_BUS.post(se);
             if (se.isCanceled()) return false;
             dude.get().stopUsingItem();
             expose(se.getLength());
@@ -533,7 +535,7 @@ public class CombatCapability implements ICombatCapability {
             e.getAttribute(Attributes.ARMOR).removeModifier(WOUND);
             e.getAttribute(Attributes.ARMOR).addPermanentModifier(EXPOSEA);
             if (e instanceof Player)
-                e.addEffect(new MobEffectInstance(FootworkEffects.EXPOSED.get(), time, 0));
+                e.addEffect(new MobEffectInstance(FootworkEffects.EXPOSED, time, 0));
             incomingPain = true;
         }
         mexpose = Math.max(mexpose, time);
@@ -740,40 +742,40 @@ public class CombatCapability implements ICombatCapability {
         if (ticks < 1) return;//sometimes time runs backwards
         //initialize posture and fracture
 
-        final boolean uninitializedPosture = elb.getAttribute(WarAttributes.MAX_POSTURE.get()).getBaseValue() == 0d;
-        final boolean uninitializedFracture = elb.getAttribute(WarAttributes.MAX_FRACTURE.get()).getBaseValue() == 0d;
+        final boolean uninitializedPosture = elb.getAttribute(WarAttributes.MAX_POSTURE).getBaseValue() == 0d;
+        final boolean uninitializedFracture = elb.getAttribute(WarAttributes.MAX_FRACTURE).getBaseValue() == 0d;
         if (uninitializedPosture || uninitializedFracture) {
             final float mPos = getMPos(elb);
             if (uninitializedPosture) {//ew
-                elb.getAttribute(WarAttributes.MAX_POSTURE.get()).setBaseValue(mPos);
+                elb.getAttribute(WarAttributes.MAX_POSTURE).setBaseValue(mPos);
                 double permScale = MobSpecs.mobMap.getOrDefault(elb.getType(), MobSpecs.DEFAULT).getMaxPostureScaling();
                 if (permScale != 1)
-                    elb.getAttribute(WarAttributes.MAX_POSTURE.get()).addPermanentModifier(new AttributeModifier(CombatUtils.main, "json bonus", permScale, AttributeModifier.Operation.MULTIPLY_TOTAL));
-                elb.getAttribute(WarAttributes.POSTURE_REGEN.get()).setBaseValue(mPos);
-                mpos = (float) elb.getAttributeValue(WarAttributes.MAX_POSTURE.get());
+                    elb.getAttribute(WarAttributes.MAX_POSTURE).addPermanentModifier(new AttributeModifier(CombatUtils.main, "json bonus", permScale, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+                elb.getAttribute(WarAttributes.POSTURE_REGEN).setBaseValue(mPos);
+                mpos = (float) elb.getAttributeValue(WarAttributes.MAX_POSTURE);
                 setPosture(getMaxPosture());
             }
             if (uninitializedFracture) {//ew
                 double fracs = Math.log(elb.getMaxHealth()) - 1;
                 if (elb instanceof Player)
-                    elb.getAttribute(WarAttributes.MAX_FRACTURE.get()).setBaseValue(3);
+                    elb.getAttribute(WarAttributes.MAX_FRACTURE).setBaseValue(3);
                 else
-                    elb.getAttribute(WarAttributes.MAX_FRACTURE.get()).setBaseValue(Math.floor(fracs));
+                    elb.getAttribute(WarAttributes.MAX_FRACTURE).setBaseValue(Math.floor(fracs));
             }
         }
         //update max values
         vision = (float) elb.getAttributeValue(Attributes.FOLLOW_RANGE);
-        mpos = (float) elb.getAttributeValue(WarAttributes.MAX_POSTURE.get());
+        mpos = (float) elb.getAttributeValue(WarAttributes.MAX_POSTURE);
         if (posture > mpos)
             setPosture(mpos);
-        mspi = (float) elb.getAttributeValue(WarAttributes.MAX_SPIRIT.get());
+        mspi = (float) elb.getAttributeValue(WarAttributes.MAX_SPIRIT);
         if (spirit > mspi)
             setSpirit(mspi);
-        mmight = (float) elb.getAttributeValue(WarAttributes.MAX_MIGHT.get());
+        mmight = (float) elb.getAttributeValue(WarAttributes.MAX_MIGHT);
         if (might > mmight)
             setMight(mmight);
-        mfrac = (int) elb.getAttributeValue(WarAttributes.MAX_FRACTURE.get());
-        if (elb.hasEffect(FootworkEffects.SLEEP.get()) || elb.hasEffect(FootworkEffects.PARALYSIS.get()) || elb.hasEffect(FootworkEffects.PETRIFY.get()))
+        mfrac = (int) elb.getAttributeValue(WarAttributes.MAX_FRACTURE);
+        if (elb.hasEffect(FootworkEffects.SLEEP) || elb.hasEffect(FootworkEffects.PARALYSIS) || elb.hasEffect(FootworkEffects.PETRIFY))
             vision = -1;
         //store motion for further use
         if (ticks > 5 || (lastUpdate + ticks) % 5 != lastUpdate % 5)
@@ -793,13 +795,13 @@ public class CombatCapability implements ICombatCapability {
                 else mBind = CombatConfig.parryCD;
             }
         }
-        evade += ticks * elb.getAttributeValue(WarAttributes.EVASION.get());
+        evade += ticks * elb.getAttributeValue(WarAttributes.EVASION);
         //tick down everything
         if (adrenaline > 0)
             adrenaline -= Math.min(adrenaline, ticks);
-        float qiExtra = decrementMightGrace((float) (ticks / elb.getAttributeValue(WarAttributes.MIGHT_GRACE.get())));
-        float spExtra = decrementSpiritGrace((float) (ticks * elb.getAttributeValue(WarAttributes.SPIRIT_COOLDOWN.get())));
-        float poExtra = decrementPostureGrace((float) (ticks * elb.getAttributeValue(WarAttributes.POSTURE_COOLDOWN.get())));
+        float qiExtra = decrementMightGrace((float) (ticks / elb.getAttributeValue(WarAttributes.MIGHT_GRACE)));
+        float spExtra = decrementSpiritGrace((float) (ticks * elb.getAttributeValue(WarAttributes.SPIRIT_COOLDOWN)));
+        float poExtra = decrementPostureGrace((float) (ticks * elb.getAttributeValue(WarAttributes.POSTURE_COOLDOWN)));
         for (InteractionHand h : InteractionHand.values()) {
             decrementHandBind(h, ticks);
             if (getHandBind(h) != 0)
@@ -856,9 +858,9 @@ public class CombatCapability implements ICombatCapability {
     public void sync() {
         LivingEntity elb = dude.get();
         if (elb == null || elb.level().isClientSide) return;
-        CombatChannel.INSTANCE.send(PacketDistributor.TRACKING_ENTITY.with(() -> elb), new UpdateClientResourcePacket(elb.getId(), quickWrite()));
+        PacketDistributor.sendToPlayersTrackingEntity(elb, new UpdateClientResourcePacket(elb.getId(), quickWrite()));
         if (!(elb instanceof FakePlayer) && elb instanceof ServerPlayer sp)
-            CombatChannel.INSTANCE.send(PacketDistributor.PLAYER.with(() -> sp), new UpdateClientResourcePacket(elb.getId(), write()));
+            PacketDistributor.sendToPlayer(sp, new UpdateClientResourcePacket(elb.getId(), write()));
 
     }
 
@@ -1129,15 +1131,15 @@ public class CombatCapability implements ICombatCapability {
         for (int j = 0; j < exp; j++) {
             poison *= GeneralConfig.poison;
         }
-        float exhaustMod = Math.max(0, elb.hasEffect(FootworkEffects.EXHAUSTION.get()) ? 1 - elb.getEffect(FootworkEffects.EXHAUSTION.get()).getAmplifier() * 0.2f : 1);
+        float exhaustMod = Math.max(0, elb.hasEffect(FootworkEffects.EXHAUSTION) ? 1 - elb.getEffect(FootworkEffects.EXHAUSTION).getAmplifier() * 0.2f : 1);
         float armorMod = 2.5f + Math.min(elb.getArmorValue(), 20) * 0.125f;
         float cooldownMod = Math.min(CombatUtils.getCooledAttackStrength(elb, InteractionHand.MAIN_HAND, 0.5f), CombatUtils.getCooledAttackStrength(elb, InteractionHand.MAIN_HAND, 0.5f));
         float healthMod = elb.getHealth() / elb.getMaxHealth();
         //no speed modifier because it encourages not moving
         float speedMod = elb.isSprinting() ? 0.3f : elb.zza == 0 && elb.xxa == 0 && elb.yya == 0 ? 1f : 0.5f;
-        final double ret = (elb.getAttributeValue(WarAttributes.POSTURE_REGEN.get()) / 20 * cooldownMod) * speedMod * exhaustMod * healthMod * poison;
+        final double ret = (elb.getAttributeValue(WarAttributes.POSTURE_REGEN) / 20 * cooldownMod) * speedMod * exhaustMod * healthMod * poison;
         RegenPostureEvent ev = new RegenPostureEvent(elb, (float) ret);
-        MinecraftForge.EVENT_BUS.post(ev);
+        NeoForge.EVENT_BUS.post(ev);
         return ev.getQuantity();
     }
 
@@ -1149,12 +1151,12 @@ public class CombatCapability implements ICombatCapability {
         for (int j = 0; j < exp; j++) {
             poison *= GeneralConfig.poison;
         }
-        float exhaustMod = Math.max(0, elb.hasEffect(FootworkEffects.EXHAUSTION.get()) ? 1 - elb.getEffect(FootworkEffects.EXHAUSTION.get()).getAmplifier() * 0.2f : 1);
+        float exhaustMod = Math.max(0, elb.hasEffect(FootworkEffects.EXHAUSTION) ? 1 - elb.getEffect(FootworkEffects.EXHAUSTION).getAmplifier() * 0.2f : 1);
         //float armorMod = 5f + Math.min(elb.getArmorValue(), 20) * 0.25f;
         //float healthMod = 0.25f + elb.getHealth() / elb.getMaxHealth() * 0.75f;
-        final double ret = GeneralUtils.getAttributeValueSafe(elb, WarAttributes.SPIRIT_REGEN.get()) / 20 * exhaustMod * poison;
+        final double ret = GeneralUtils.getAttributeValueSafe(elb, WarAttributes.SPIRIT_REGEN) / 20 * exhaustMod * poison;
         RegenSpiritEvent ev = new RegenSpiritEvent(elb, (float) ret);
-        MinecraftForge.EVENT_BUS.post(ev);
+        NeoForge.EVENT_BUS.post(ev);
         return ev.getQuantity();
     }
 }

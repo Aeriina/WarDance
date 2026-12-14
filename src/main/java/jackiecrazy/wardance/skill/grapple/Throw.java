@@ -29,10 +29,10 @@ public class Throw extends Skill {
 //        if (state == STATE.HOLSTERED && ) {
 //            if(procPoint instanceof PlayInteractionEvent.Pre pie)
 //                pie.setInteraction(WeaponStats.getSweepInfo(ItemStack.EMPTY, caster, WeaponStats.AttackState.STANDING, true, InteractionHand.MAIN_HAND));
-//            if (procPoint instanceof LivingAttackEvent lae && lae.getEntity() != caster && DamageUtils.isMeleeAttack(lae.getSource()) && procPoint.getPhase() == EventPriority.HIGHEST) {
+//            if (procPoint instanceof LivingIncomingDamageEvent lae && lae.getEntity() != caster && DamageUtils.isMeleeAttack(lae.getSource()) && Skill.getPhase(procPoint) == EventPriority.HIGHEST) {
 //                if(CombatData.getCap(target).isStunned())
 //
-//            } else if (procPoint instanceof StunEvent se && se.getEntity() == target && se.getPhase() == EventPriority.LOWEST)
+//            } else if (procPoint instanceof StunEvent se && se.getEntity() == target && Skill.getPhase(se) == EventPriority.LOWEST)
 //                performEffect(caster, target, stats);
 //        }
 //        attackCooldown(procPoint, caster, stats);

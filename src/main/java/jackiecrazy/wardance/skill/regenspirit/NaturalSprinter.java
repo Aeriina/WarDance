@@ -10,17 +10,17 @@ import jackiecrazy.wardance.utils.SkillUtils;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 import javax.annotation.Nonnull;
 import java.util.HashSet;
 import java.util.UUID;
 
 public class NaturalSprinter extends Skill {
-    private static final AttributeModifier sprint = new AttributeModifier(UUID.fromString("0683fe69-5348-4a83-95d5-81a2eeb2cca0"), "gimli moment", 1, AttributeModifier.Operation.MULTIPLY_BASE);
-    private static final AttributeModifier sprint2 = new AttributeModifier(UUID.fromString("0683fe69-5348-4a83-95d5-81a2eeb2cca0"), "gimli moment", -0.66, AttributeModifier.Operation.MULTIPLY_TOTAL);
+    private static final AttributeModifier sprint = new AttributeModifier(SkillUtils.uuidToId(UUID.fromString("0683fe69-5348-4a83-95d5-81a2eeb2cca0")), 1, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+    private static final AttributeModifier sprint2 = new AttributeModifier(SkillUtils.uuidToId(UUID.fromString("0683fe69-5348-4a83-95d5-81a2eeb2cca0")), -0.66, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
     /*
     back and forth: recover (1/attack speed) spirit when parrying or landing a critical hit.
@@ -42,7 +42,7 @@ confidence: your spirit regeneration speed scales proportionally with how much s
 
     @Override
     public ResourceLocation icon() {
-        return new ResourceLocation("wardance:textures/skill/natural_sprinter.png");
+        return ResourceLocation.parse("wardance:textures/skill/natural_sprinter.png");
     }
 
     @Override
@@ -58,15 +58,15 @@ confidence: your spirit regeneration speed scales proportionally with how much s
 
     @Override
     public void onEquip(LivingEntity caster) {
-//        SkillUtils.addAttribute(caster, WarAttributes.MAX_SPIRIT.get(), sprint);
-        //SkillUtils.addAttribute(caster, WarAttributes.SPIRIT_REGEN.get(), sprint2);
+//        SkillUtils.addAttribute(caster, WarAttributes.MAX_SPIRIT, sprint);
+        //SkillUtils.addAttribute(caster, WarAttributes.SPIRIT_REGEN, sprint2);
         super.onEquip(caster);
     }
 
     @Override
     public void onUnequip(LivingEntity caster, SkillData stats) {
-//        SkillUtils.removeAttribute(caster, WarAttributes.MAX_SPIRIT.get(), sprint);
-        //SkillUtils.removeAttribute(caster, WarAttributes.SPIRIT_REGEN.get(), sprint2);
+//        SkillUtils.removeAttribute(caster, WarAttributes.MAX_SPIRIT, sprint);
+        //SkillUtils.removeAttribute(caster, WarAttributes.SPIRIT_REGEN, sprint2);
     }
 
     @Override
@@ -74,7 +74,7 @@ confidence: your spirit regeneration speed scales proportionally with how much s
         if(procPoint instanceof GainSpiritEvent gse){
             gse.setQuantity(gse.getQuantity()*0.6f);
         }
-        if (procPoint instanceof LivingDeathEvent && procPoint.getPhase() == EventPriority.HIGHEST) {
+        if (procPoint instanceof LivingDeathEvent && Skill.getPhase(procPoint) == EventPriority.HIGHEST) {
             CombatData.getCap(caster).setSpirit(NewCombatCapability.MAX_SPIRIT);
 
         }

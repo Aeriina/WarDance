@@ -65,7 +65,7 @@
                     "first": {
                       "ID": "attribute_value",
                       "reference_point": "caster",
-                      "attribute": "forge:entity_reach"
+                      "attribute": "minecraft:player.entity_interaction_range"
                     },
                     "second": 2
                   }

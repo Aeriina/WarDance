@@ -1,4 +1,13 @@
 package jackiecrazy.wardance.networking.combat;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+
+import jackiecrazy.wardance.WarDance;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.handling.IPayloadHandler;
 
 import jackiecrazy.footwork.capability.stylish.StylishData;
 import jackiecrazy.footwork.utils.GeneralUtils;
@@ -12,14 +21,22 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.ForgeMod;
-import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-public class SwapAttackPacket {
+public class SwapAttackPacket implements CustomPacketPayload {
+    public static final Type<SwapAttackPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "swap_attack_packet"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, SwapAttackPacket> STREAM_CODEC = StreamCodec.of(
+            (buf, pkt) -> new Encoder().accept(pkt, buf),
+            buf -> new Decoder().apply(buf)
+    );
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
     boolean main;
     int nextSlot;
 
@@ -45,12 +62,12 @@ public class SwapAttackPacket {
         }
     }
 
-    public static class Handler implements BiConsumer<SwapAttackPacket, Supplier<NetworkEvent.Context>> {
+    public static class Handler implements IPayloadHandler<SwapAttackPacket> {
 
         @Override
-        public void accept(SwapAttackPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
-            contextSupplier.get().enqueueWork(() -> {
-                ServerPlayer p = contextSupplier.get().getSender();
+        public void handle(SwapAttackPacket packet, IPayloadContext contextSupplier) {
+            contextSupplier.enqueueWork(() -> {
+                ServerPlayer p = (ServerPlayer) contextSupplier.player();
                 InteractionHand h = packet.main ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
                 if (p == null) return;
                 if ((GeneralConfig.dual || packet.main)) {
@@ -64,7 +81,7 @@ public class SwapAttackPacket {
                             //p.setItemInHand(h, nextItem);
                             FlyingWeaponData.getCap(p).forceRefreshWeapons();
                             CombatUtils.setAttackType(p, WeaponStats.AttackState.DRAW_ATTACK);
-                            CombatUtils.processWeaponInteraction(p, null, h, GeneralUtils.getAttributeValueSafe(p, ForgeMod.ENTITY_REACH.get()), WeaponStats.AttackState.DRAW_ATTACK, group);
+                            CombatUtils.processWeaponInteraction(p, null, h, GeneralUtils.getAttributeValueSafe(p, Attributes.ENTITY_INTERACTION_RANGE), WeaponStats.AttackState.DRAW_ATTACK, group);
                             //return;
                         }
                     }
@@ -72,7 +89,6 @@ public class SwapAttackPacket {
                 }
                 CombatUtils.setHandCooldown(p, h, 0, true);
             });
-            contextSupplier.get().setPacketHandled(true);
         }
     }
 }

@@ -9,9 +9,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
@@ -31,15 +31,15 @@ public class ZTargetHandler {
         TAB = new KeyMapping("key." + WarDance.MODID + ".tab", GLFW.GLFW_KEY_TAB, "key.categories." + WarDance.MODID);
         //ClientRegistry.registerKeyBinding(LOCK_ON);
         //ClientRegistry.registerKeyBinding(TAB);
-        MinecraftForge.EVENT_BUS.addListener(ZTargetHandler::handleKeyPress);
+        NeoForge.EVENT_BUS.addListener(ZTargetHandler::handleKeyPress);
     }
 
     public static boolean lockedOn;
     private static Entity targetted;
 
-    private static void handleKeyPress(TickEvent.RenderTickEvent e) {
+    private static void handleKeyPress(RenderFrameEvent.Pre e) {
         Player player = mc.player;
-        if (e.phase == TickEvent.Phase.START && mc.player != null && !mc.isPaused()) {
+        if (mc.player != null && !mc.isPaused()) {
             tickLockedOn();
             while (LOCK_ON.consumeClick()) {
                 if (lockedOn) {
@@ -67,7 +67,7 @@ public class ZTargetHandler {
                     }
                 }
 
-                double newDelta = Mth.lerp(e.renderTickTime, adjustedPrevYaw, angle);
+                double newDelta = Mth.lerp(e.getPartialTick().getGameTimeDeltaPartialTick(true), adjustedPrevYaw, angle);
                 if (newDelta > 180) {
                     newDelta -= 360;
                 }

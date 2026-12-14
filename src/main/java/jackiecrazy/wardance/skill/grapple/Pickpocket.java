@@ -9,7 +9,7 @@ import jackiecrazy.wardance.skill.SkillArchetypes;
 import jackiecrazy.wardance.skill.SkillData;
 import jackiecrazy.wardance.utils.SkillUtils;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.bus.api.Event;
 
 import javax.annotation.Nonnull;
 
@@ -35,8 +35,8 @@ public class Pickpocket extends Grapple {
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
         super.onProc(caster, procPoint, state, stats, target);
-//        if (procPoint instanceof LootingLevelEvent le && !stats.isCondition() && state == STATE.ACTIVE)
-//            le.setLootingLevel(0);
+//        if (procPoint instanceof EnchantedEntityLootEvent le && !stats.isCondition() && state == STATE.ACTIVE)
+//            le.setEnchantmentLevel(0);
     }
 
     @Override

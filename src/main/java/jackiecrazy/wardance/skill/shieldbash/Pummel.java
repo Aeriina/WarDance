@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.skill.shieldbash;
+import jackiecrazy.wardance.skill.Skill;
 
 import jackiecrazy.wardance.config.weapon.WeaponStats;
 import jackiecrazy.wardance.skill.SkillData;
@@ -10,10 +11,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.player.AttackEntityEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 import javax.annotation.Nullable;
 import java.util.UUID;
@@ -39,7 +40,7 @@ public class Pummel extends ShieldBash {
 
     @Override
     public void onUnequip(LivingEntity caster, SkillData stats) {
-        SkillUtils.modifyAttribute(caster, Attributes.ATTACK_DAMAGE, pummel, 0, AttributeModifier.Operation.ADDITION);
+        SkillUtils.modifyAttribute(caster, Attributes.ATTACK_DAMAGE, pummel, 0, AttributeModifier.Operation.ADD_VALUE);
         super.onUnequip(caster, stats);
     }
 
@@ -56,10 +57,10 @@ public class Pummel extends ShieldBash {
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
-        if (procPoint instanceof AttackEntityEvent lae && lae.getTarget() == target && procPoint.getPhase() == EventPriority.HIGHEST) {
+        if (procPoint instanceof AttackEntityEvent lae && lae.getTarget() == target && Skill.getPhase(procPoint) == EventPriority.HIGHEST) {
             updateCasterShieldDamage(caster, target);
         }
-        if(procPoint instanceof LivingDeathEvent lae && lae.getEntity() == target && DamageUtils.isMeleeAttack(lae.getSource()) && procPoint.getPhase() == EventPriority.HIGHEST){
+        if(procPoint instanceof LivingDeathEvent lae && lae.getEntity() == target && DamageUtils.isMeleeAttack(lae.getSource()) && Skill.getPhase(procPoint) == EventPriority.HIGHEST){
             if(WeaponStats.isShield(caster,InteractionHand.MAIN_HAND))
                 completeChallenge(caster);
         }
@@ -77,6 +78,6 @@ public class Pummel extends ShieldBash {
         float attack = 0;
         if (shield)
             attack = CombatUtils.getPostureAtk(caster, target, InteractionHand.MAIN_HAND, null, 0, stack)*SkillUtils.getSkillEffectiveness(caster);
-        SkillUtils.modifyAttribute(caster, Attributes.ATTACK_DAMAGE, pummel, attack, AttributeModifier.Operation.ADDITION);
+        SkillUtils.modifyAttribute(caster, Attributes.ATTACK_DAMAGE, pummel, attack, AttributeModifier.Operation.ADD_VALUE);
     }
 }

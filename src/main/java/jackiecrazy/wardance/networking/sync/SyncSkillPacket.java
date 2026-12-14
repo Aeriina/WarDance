@@ -1,19 +1,35 @@
 package jackiecrazy.wardance.networking.sync;
 
+import jackiecrazy.wardance.WarDance;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.handling.IPayloadHandler;
+
 import jackiecrazy.wardance.capability.skill.CasterData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-public class SyncSkillPacket {
+public class SyncSkillPacket implements CustomPacketPayload {
+    public static final Type<SyncSkillPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "sync_skill_packet"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, SyncSkillPacket> STREAM_CODEC = StreamCodec.of(
+            (buf, pkt) -> new Encoder().accept(pkt, buf),
+            buf -> new Decoder().apply(buf)
+    );
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
     CompoundTag icc;
 
     public SyncSkillPacket(CompoundTag c) {
@@ -36,21 +52,20 @@ public class SyncSkillPacket {
         }
     }
 
-    public static class Handler implements BiConsumer<SyncSkillPacket, Supplier<NetworkEvent.Context>> {
+    public static class Handler implements IPayloadHandler<SyncSkillPacket> {
 
         @Override
-        public void accept(SyncSkillPacket SyncSkillPacket, Supplier<NetworkEvent.Context> contextSupplier) {
-            contextSupplier.get().enqueueWork(() -> {
-                DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> Handle.handleClient(SyncSkillPacket.icc));
+        public void handle(SyncSkillPacket SyncSkillPacket, IPayloadContext contextSupplier) {
+            contextSupplier.enqueueWork(() -> {
+                Handle.handleClient(SyncSkillPacket.icc).run();
 
             });
-            contextSupplier.get().setPacketHandled(true);
         }
     }
 
     public static class Handle {
-        public static DistExecutor.SafeRunnable handleClient(CompoundTag icc) {
-            return new DistExecutor.SafeRunnable() {
+        public static Runnable handleClient(CompoundTag icc) {
+            return new Runnable() {
                 @Override
                 public void run() {
                     Player player = (Player) Minecraft.getInstance().player;

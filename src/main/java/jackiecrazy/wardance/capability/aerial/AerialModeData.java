@@ -1,51 +1,20 @@
 package jackiecrazy.wardance.capability.aerial;
 
-import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
+import jackiecrazy.wardance.WarDance;
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.CapabilityManager;
-import net.minecraftforge.common.capabilities.CapabilityToken;
-import net.minecraftforge.common.capabilities.ICapabilitySerializable;
-import net.minecraftforge.common.util.LazyOptional;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
+public class AerialModeData {
+    private static final IAerialMode OHNO = new AerialCapability();
 
-public class AerialModeData implements ICapabilitySerializable<Tag> {
-    public AerialModeData(Entity bound) {
-        this.instance = new AerialCapability(bound);
-    }
-
-    public AerialModeData() {
-    }
-
-    private static IAerialMode OHNO = new AerialCapability();
-
-    public static Capability<IAerialMode> CAP = CapabilityManager.get(new CapabilityToken<>() {
-    });
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<IAerialMode>> ATTACHMENT =
+            WarDance.ATTACHMENTS.register("aerial_mode", () ->
+                    AttachmentType.<IAerialMode>builder(holder ->
+                            holder instanceof Entity e ? new AerialCapability(e) : new AerialCapability()).build());
 
     public static IAerialMode getCap(Entity le) {
-        return le.getCapability(CAP).orElse(OHNO);//.orElseThrow(() -> new IllegalArgumentException("attempted to find a nonexistent capability"));
-    }
-
-
-    private IAerialMode instance = new AerialCapability();
-
-    @Nonnull
-    @Override
-    public <T> LazyOptional<T> getCapability(@Nonnull Capability<T> cap, @Nullable Direction side) {
-        return CAP.orEmpty(cap, LazyOptional.of(()->instance));
-    }
-
-    @Override
-    public Tag serializeNBT() {
-        return new CompoundTag();
-    }
-
-    @Override
-    public void deserializeNBT(Tag nbt) {
-
+        if (le == null) return OHNO;
+        return le.getData(ATTACHMENT);
     }
 }

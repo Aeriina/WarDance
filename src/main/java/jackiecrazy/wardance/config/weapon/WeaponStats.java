@@ -34,9 +34,11 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.AddReloadListenerEvent;
-import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.component.CustomData;
 import org.joml.Vector4d;
 
 import javax.annotation.Nonnull;
@@ -45,18 +47,18 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 public class WeaponStats extends SimpleJsonResourceReloadListener {
-    public static final TagKey<Item> TWO_HANDED = ItemTags.create(new ResourceLocation(WarDance.MODID, "two_handed"));
-    public static final TagKey<Item> SHIELD = ItemTags.create(new ResourceLocation(WarDance.MODID, "is_shield"));
-    public static final TagKey<Item> PARRY_PROJECTILE = ItemTags.create(new ResourceLocation(WarDance.MODID, "parry_projectiles"));
-    public static final TagKey<Item> CAN_BE_DISABLED = ItemTags.create(new ResourceLocation(WarDance.MODID, "can_be_disabled"));
-    public static final TagKey<Item> DISABLE_SHIELD = ItemTags.create(new ResourceLocation(WarDance.MODID, "disable_shield"));
-    public static final TagKey<Item> UNARMED = ItemTags.create(new ResourceLocation(WarDance.MODID, "unarmed"));
-    public static final TagKey<Item> PIERCE_SHIELD = ItemTags.create(new ResourceLocation(WarDance.MODID, "pierce_shield"));
-    public static final TagKey<Item> CANNOT_BLOCK = ItemTags.create(new ResourceLocation(WarDance.MODID, "cannot_parry"));
-    public static final TagKey<Item> DEMON_HUNTER_CHARGE_RANGED = ItemTags.create(new ResourceLocation(WarDance.MODID, "demon_hunter_ranged"));
-    public static final TagKey<Item> DESPERATE_THROW = ItemTags.create(new ResourceLocation(WarDance.MODID, "desperate_throw"));
-    public static final TagKey<Item> GUARDIAN_WEAPONS = ItemTags.create(new ResourceLocation(WarDance.MODID, "guardian_weapon"));
-    private static final ResourceLocation air = new ResourceLocation("air");
+    public static final TagKey<Item> TWO_HANDED = ItemTags.create(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "two_handed"));
+    public static final TagKey<Item> SHIELD = ItemTags.create(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "is_shield"));
+    public static final TagKey<Item> PARRY_PROJECTILE = ItemTags.create(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "parry_projectiles"));
+    public static final TagKey<Item> CAN_BE_DISABLED = ItemTags.create(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "can_be_disabled"));
+    public static final TagKey<Item> DISABLE_SHIELD = ItemTags.create(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "disable_shield"));
+    public static final TagKey<Item> UNARMED = ItemTags.create(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "unarmed"));
+    public static final TagKey<Item> PIERCE_SHIELD = ItemTags.create(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "pierce_shield"));
+    public static final TagKey<Item> CANNOT_BLOCK = ItemTags.create(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "cannot_parry"));
+    public static final TagKey<Item> DEMON_HUNTER_CHARGE_RANGED = ItemTags.create(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "demon_hunter_ranged"));
+    public static final TagKey<Item> DESPERATE_THROW = ItemTags.create(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "desperate_throw"));
+    public static final TagKey<Item> GUARDIAN_WEAPONS = ItemTags.create(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "guardian_weapon"));
+    private static final ResourceLocation air = ResourceLocation.parse("air");
     private static final List<TagKey<Item>> matching = new ArrayList<>();
     public static List<Item> DESPERATION = new ArrayList<>();
     public static List<Item> GUARDIANS = new ArrayList<>();
@@ -77,11 +79,10 @@ public class WeaponStats extends SimpleJsonResourceReloadListener {
 
     public static void sendItemData(ServerPlayer p) {
         //duplicated removed automatically
-        Set<String> paths = combatList.keySet().stream().map(a -> ForgeRegistries.ITEMS.getKey(a).getNamespace()).collect(Collectors.toSet());
+        Set<String> paths = combatList.keySet().stream().map(a -> BuiltInRegistries.ITEM.getKey(a).getNamespace()).collect(Collectors.toSet());
         for (String namespace : paths)
-            CombatChannel.INSTANCE.send(PacketDistributor.PLAYER.with(() -> p), new SyncItemDataPacket(Maps.filterEntries(combatList, a -> ForgeRegistries.ITEMS.getKey(a.getKey()).getNamespace().equals(namespace))));
-        //CombatChannel.INSTANCE.send(PacketDistributor.PLAYER.with(() -> p), new SyncItemDataPacket(new HashMap<>(combatList)));
-        CombatChannel.INSTANCE.send(PacketDistributor.PLAYER.with(() -> p), new SyncTagDataPacket(archetypes));
+            PacketDistributor.sendToPlayer(p, new SyncItemDataPacket(Maps.filterEntries(combatList, a -> BuiltInRegistries.ITEM.getKey(a.getKey()).getNamespace().equals(namespace))));
+        PacketDistributor.sendToPlayer(p, new SyncTagDataPacket(archetypes));
     }
 
     public static Item getGuardianForPlayer(LivingEntity p) {
@@ -116,15 +117,15 @@ public class WeaponStats extends SimpleJsonResourceReloadListener {
                         if (!name.contains(":")) name = "wardance:" + name;
                         JsonObject obj = entry.getValue().getAsJsonObject();
                         WeaponInfo put = parseMeleeInfo(name, obj, wholeMap);
-                        archetypes.put(ItemTags.create(new ResourceLocation(name)), put);
+                        archetypes.put(ItemTags.create(ResourceLocation.parse(name)), put);
                     } catch (Exception x) {
                         WarDance.LOGGER.error("malformed json under " + name + "!");
                         x.printStackTrace();
                     }
                     return;
                 }
-                ResourceLocation i = new ResourceLocation(name);
-                Item item = ForgeRegistries.ITEMS.getValue(i);
+                ResourceLocation i = ResourceLocation.parse(name);
+                Item item = BuiltInRegistries.ITEM.get(i);
                 if (item == null || (!i.equals(air) && item == Items.AIR)) {
                     return;
                 }
@@ -170,10 +171,11 @@ public class WeaponStats extends SimpleJsonResourceReloadListener {
     @Nullable
     public static WeaponInfo lookupStats(ItemStack is) {
         if (is == null) return null;
-        if (is.hasTag() && is.getTag().contains("wardance_weapon_category")) {
-            String tag = is.getTag().getString("wardance_weapon_category");
+        CustomData customData = is.get(DataComponents.CUSTOM_DATA);
+        if (customData != null && customData.copyTag().contains("wardance_weapon_category")) {
+            String tag = customData.copyTag().getString("wardance_weapon_category");
             if (!tag.contains(":")) tag = "wardance:" + tag;
-            TagKey<Item> query = ItemTags.create(new ResourceLocation(tag));
+            TagKey<Item> query = ItemTags.create(ResourceLocation.parse(tag));
             if (archetypes.containsKey(query)) {
                 return archetypes.get(query);
             }
@@ -284,7 +286,7 @@ public class WeaponStats extends SimpleJsonResourceReloadListener {
     }
 
     public static boolean isTwoHanded(ItemStack is, LivingEntity e, InteractionHand h) {
-        final double handing = e == null ? 0 : e.getAttributeValue(WarAttributes.TWO_HANDING.get());
+        final double handing = e == null ? 0 : e.getAttributeValue(WarAttributes.TWO_HANDING);
         if (h == InteractionHand.MAIN_HAND && handing >= 1d) return false;
         if (h == InteractionHand.OFF_HAND && handing >= 3d) return false;
         //the hand is instantly swapped on offhand attack, which means a main hand twohander will now be on the offhand ._.
@@ -299,7 +301,7 @@ public class WeaponStats extends SimpleJsonResourceReloadListener {
         // 2 allows you to do so while maintaining the two-handed bonus.
         // 3 allows dual wielding two-handers with no two-hander bonus, and
         // 4 allows you to maintain the two-handing bonus of both.
-        final double twohanding = e.getAttributeValue(WarAttributes.TWO_HANDING.get());
+        final double twohanding = e.getAttributeValue(WarAttributes.TWO_HANDING);
         if (twohanding < 0) return false;
         boolean offhandFree = CombatData.getCap(e).getHandBind(InteractionHand.OFF_HAND) > 0 || CombatUtils.isHoldingNonWeapon(e, InteractionHand.OFF_HAND);
         boolean offhandTwo = isTwoHanded(e.getOffhandItem(), e, InteractionHand.OFF_HAND);

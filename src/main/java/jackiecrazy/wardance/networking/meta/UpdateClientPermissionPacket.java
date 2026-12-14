@@ -1,5 +1,14 @@
 package jackiecrazy.wardance.networking.meta;
 
+import jackiecrazy.wardance.WarDance;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.handling.IPayloadHandler;
+
 import jackiecrazy.wardance.capability.permission.PermissionData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -7,15 +16,22 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-public class UpdateClientPermissionPacket {
+public class UpdateClientPermissionPacket implements CustomPacketPayload {
+    public static final Type<UpdateClientPermissionPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "update_client_permission_packet"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, UpdateClientPermissionPacket> STREAM_CODEC = StreamCodec.of(
+            (buf, pkt) -> new Encoder().accept(pkt, buf),
+            buf -> new Decoder().apply(buf)
+    );
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
     int e;
     CompoundTag icc;
 
@@ -41,18 +57,17 @@ public class UpdateClientPermissionPacket {
         }
     }
 
-    public static class Handler implements BiConsumer<UpdateClientPermissionPacket, Supplier<NetworkEvent.Context>> {
+    public static class Handler implements IPayloadHandler<UpdateClientPermissionPacket> {
 
         @Override
-        public void accept(UpdateClientPermissionPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
-            contextSupplier.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
+        public void handle(UpdateClientPermissionPacket packet, IPayloadContext contextSupplier) {
+            contextSupplier.enqueueWork(() -> {
                 ClientLevel world = Minecraft.getInstance().level;
                 if (world != null) {
                     Entity entity = world.getEntity(packet.e);
                     if (entity instanceof Player p) PermissionData.getCap(p).read(packet.icc);
                 }
-            }));
-            contextSupplier.get().setPacketHandled(true);
+            });
         }
     }
 }

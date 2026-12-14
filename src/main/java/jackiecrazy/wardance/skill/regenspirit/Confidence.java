@@ -7,8 +7,8 @@ import jackiecrazy.wardance.skill.SkillArchetype;
 import jackiecrazy.wardance.skill.SkillArchetypes;
 import jackiecrazy.wardance.skill.SkillData;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 import javax.annotation.Nonnull;
 import java.util.HashSet;
@@ -36,7 +36,7 @@ confidence: your spirit regeneration speed scales proportionally with how much s
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
-        if (procPoint instanceof GainSpiritEvent gse&& gse.getPhase()== EventPriority.HIGHEST) {
+        if (procPoint instanceof GainSpiritEvent gse&& Skill.getPhase(gse)== EventPriority.HIGHEST) {
             gse.setQuantity(gse.getQuantity() * (2 - 1.5f*CombatData.getCap(caster).getSpirit() / CombatData.getCap(caster).getMaxSpirit()));
         }
     }

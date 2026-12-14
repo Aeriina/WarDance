@@ -1,18 +1,35 @@
 package jackiecrazy.wardance.networking.sync;
 
+import jackiecrazy.wardance.WarDance;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.handling.IPayloadHandler;
+
 import jackiecrazy.footwork.move.motionframe.MotionManager;
 import jackiecrazy.wardance.capability.flyingweapon.FlyingWeaponData;
 import jackiecrazy.wardance.config.weapon.WeaponStats;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-public class UpdateWeaponFramePacket {
+public class UpdateWeaponFramePacket implements CustomPacketPayload {
+    public static final Type<UpdateWeaponFramePacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "update_weapon_frame_packet"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, UpdateWeaponFramePacket> STREAM_CODEC = StreamCodec.of(
+            (buf, pkt) -> new Encoder().accept(pkt, buf),
+            buf -> new Decoder().apply(buf)
+    );
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
     WeaponStats.AttackState ordinal;
 
     public UpdateWeaponFramePacket(WeaponStats.AttackState to) {
@@ -35,13 +52,12 @@ public class UpdateWeaponFramePacket {
         }
     }
 
-    public static class Handler implements BiConsumer<UpdateWeaponFramePacket, Supplier<NetworkEvent.Context>> {
+    public static class Handler implements IPayloadHandler<UpdateWeaponFramePacket> {
 
         @Override
-        public void accept(UpdateWeaponFramePacket packet,
-                           Supplier<NetworkEvent.Context> contextSupplier) {
-            contextSupplier.get().enqueueWork(() -> {
-                ServerPlayer sender = contextSupplier.get().getSender();
+        public void handle(UpdateWeaponFramePacket packet, IPayloadContext contextSupplier) {
+            contextSupplier.enqueueWork(() -> {
+                ServerPlayer sender = (ServerPlayer) contextSupplier.player();
                 if (sender != null) {
                     for (InteractionHand h : InteractionHand.values()) {
                         WeaponStats.WeaponInfo wi = WeaponStats.lookupStats(sender.getItemInHand(h));
@@ -59,7 +75,6 @@ public class UpdateWeaponFramePacket {
                     }
                 }
             });
-            contextSupplier.get().setPacketHandled(true);
         }
     }
 }

@@ -1,19 +1,35 @@
 package jackiecrazy.wardance.networking.sync;
 
+import jackiecrazy.wardance.WarDance;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.handling.IPayloadHandler;
+
 import jackiecrazy.wardance.capability.aerial.AerialModeData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-public class UpdateAerialGravityPacket {
+public class UpdateAerialGravityPacket implements CustomPacketPayload {
+    public static final Type<UpdateAerialGravityPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "update_aerial_gravity_packet"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, UpdateAerialGravityPacket> STREAM_CODEC = StreamCodec.of(
+            (buf, pkt) -> new Encoder().accept(pkt, buf),
+            buf -> new Decoder().apply(buf)
+    );
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
     int e, time;
     double spd;
 
@@ -41,11 +57,11 @@ public class UpdateAerialGravityPacket {
         }
     }
 
-    public static class Handler implements BiConsumer<UpdateAerialGravityPacket, Supplier<NetworkEvent.Context>> {
+    public static class Handler implements IPayloadHandler<UpdateAerialGravityPacket> {
 
         @Override
-        public void accept(UpdateAerialGravityPacket pkt, Supplier<NetworkEvent.Context> contextSupplier) {
-            contextSupplier.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
+        public void handle(UpdateAerialGravityPacket pkt, IPayloadContext contextSupplier) {
+            contextSupplier.enqueueWork(() -> {
                 ClientLevel world = Minecraft.getInstance().level;
                 if (world != null) {
                     Entity entity = world.getEntity(pkt.e);
@@ -54,8 +70,7 @@ public class UpdateAerialGravityPacket {
                         //AerialModeData.getCap(entity).setAerialMode(pkt.time);
                     }
                 }
-            }));
-            contextSupplier.get().setPacketHandled(true);
+            });
         }
     }
 }

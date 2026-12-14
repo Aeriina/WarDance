@@ -11,12 +11,11 @@ import jackiecrazy.wardance.utils.SkillUtils;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.event.entity.ProjectileImpactEvent;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.player.CriticalHitEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
@@ -28,26 +27,26 @@ public class Ripper extends Skill {
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, @Nullable LivingEntity target) {
         super.onProc(caster, procPoint, state, stats, target);
-        if (procPoint instanceof LivingDamageEvent lhe && lhe.getEntity() == target && lhe.getPhase() == EventPriority.LOWEST && state != STATE.ACTIVE) {
+        if (procPoint instanceof LivingDamageEvent.Pre lhe && lhe.getEntity() == target && Skill.getPhase(lhe) == EventPriority.LOWEST && state != STATE.ACTIVE) {
             if (DamageUtils.isMeleeAttack(lhe.getSource()) && isMarked(target)) {
                 //rip out 2 arrows
                 SkillData sd = getExistingMark(target);
                 if (sd.getDuration() >= 1) {
                     int rip = (int) Math.min(sd.getDuration(), 2);
                     sd.decrementDuration(2);
-                    lhe.setAmount(lhe.getAmount() + rip * 2);
-                    EffectUtils.stackPot(target, new MobEffectInstance(FootworkEffects.WOUND.get(), 200, rip), EffectUtils.StackingMethod.MAX_DURATION);
+                    lhe.setNewDamage(lhe.getNewDamage() + rip * 2);
+                    EffectUtils.stackPot(target, new MobEffectInstance(FootworkEffects.WOUND, 200, rip), EffectUtils.StackingMethod.MAX_DURATION);
                 }
             }
         }
-        if (procPoint instanceof LivingHurtEvent lhe && lhe.getEntity() == target && lhe.getPhase() == EventPriority.LOWEST && state != STATE.ACTIVE) {
+        if (procPoint instanceof LivingDamageEvent.Pre lhe && lhe.getEntity() == target && Skill.getPhase(lhe) == EventPriority.LOWEST && state != STATE.ACTIVE) {
             if (lhe.getSource().is(DamageTypeTags.IS_PROJECTILE)) {
-                int extra = (int) (lhe.getAmount() / (10 / SkillUtils.getSkillEffectiveness(caster)));
+                int extra = (int) (lhe.getNewDamage() / (10 / SkillUtils.getSkillEffectiveness(caster)));
                 if (extra > 0)
                     mark(caster, target, extra);
             }
         }
-        if (procPoint instanceof ProjectileImpactEvent pie && procPoint.getPhase() == EventPriority.LOWEST && target!=null && target!=caster && pie.getProjectile().getOwner() == caster) {
+        if (procPoint instanceof ProjectileImpactEvent pie && Skill.getPhase(procPoint) == EventPriority.LOWEST && target!=null && target!=caster && pie.getProjectile().getOwner() == caster) {
             mark(caster, target, 1);
         }
     }

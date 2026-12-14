@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.capability.flyingweapon;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 
 import jackiecrazy.footwork.capability.resources.CombatData;
 import jackiecrazy.footwork.capability.stylish.StylishData;
@@ -29,9 +30,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.ForgeMod;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Vector4d;
 
 import java.util.ArrayList;
@@ -124,7 +124,7 @@ public class FlyingWeaponCapability implements IFlyingWeapon {
             grapple.moveTo(player.getX(), player.getY() + player.getEyeHeight(), player.getZ());
             grapple.setDeltaMovement(to.subtract(grapple.position()).normalize().scale(3));
             GrappleEvent ge = new GrappleEvent(player, grapple);
-            MinecraftForge.EVENT_BUS.post(ge);
+            NeoForge.EVENT_BUS.post(ge);
             if (ge.isCanceled()) return;
             this.grapple = grapple;
             player.level().addFreshEntity(grapple);
@@ -281,7 +281,7 @@ public class FlyingWeaponCapability implements IFlyingWeapon {
 
     private void sync() {
         if (player instanceof ServerPlayer sp && !sp.level().isClientSide) {
-            CombatChannel.INSTANCE.send(PacketDistributor.PLAYER.with(() -> sp), new UpdateFlyingWeaponPacket(sp));
+            PacketDistributor.sendToPlayer(sp, new UpdateFlyingWeaponPacket(sp));
         }
     }
 
@@ -321,7 +321,7 @@ public class FlyingWeaponCapability implements IFlyingWeapon {
         //WarDance.LOGGER.debug("weapon is at " + fwe.position());
         fwe.moveTo(wtfPos.add(look));
         //WarDance.LOGGER.debug("weapon should now be at " + fwe.position());
-        //fwe.setState(FlyingItemEntity.FlyingWeaponState.THROW_NATURAL);
+        //fwe.setState(FlyingItemEntity.FlyingItemEntity.STATE.THROW_NATURAL);
 
         //fwe.yeet(pos, strength);
         fwe.setInteractionRange(1f);
@@ -351,7 +351,7 @@ public class FlyingWeaponCapability implements IFlyingWeapon {
         fwe.setOwner(player);
         fwe.setFlipRender(hand == InteractionHand.OFF_HAND);
         fwe.moveTo(player.xo, player.yo, player.zo);
-        fwe.setInteractionRange((float) GeneralUtils.getAttributeValueHandSensitive(player, ForgeMod.ENTITY_REACH.get(), hand));
+        fwe.setInteractionRange((float) GeneralUtils.getAttributeValueHandSensitive(player, Attributes.ENTITY_INTERACTION_RANGE, hand));
     }
 
     @Override

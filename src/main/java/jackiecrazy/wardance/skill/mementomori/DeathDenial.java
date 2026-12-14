@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.skill.mementomori;
+import net.neoforged.neoforge.common.util.TriState;
 
 import jackiecrazy.footwork.event.ConsumePostureEvent;
 import jackiecrazy.wardance.WarDance;
@@ -8,9 +9,9 @@ import jackiecrazy.wardance.utils.SkillUtils;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.living.LivingHealEvent;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
+import net.neoforged.bus.api.Event;
 
 import java.util.HashSet;
 
@@ -21,21 +22,19 @@ public class DeathDenial extends MementoMori {
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
         super.onProc(caster, procPoint, state, stats, target);
-        if (procPoint instanceof LivingDamageEvent && ((LivingDamageEvent) procPoint).getEntity() == caster && state != STATE.COOLING && (((LivingDamageEvent) procPoint).getAmount() > caster.getHealth() || stats.isCondition())) {
+        if (procPoint instanceof LivingDamageEvent.Pre && ((LivingDamageEvent.Pre) procPoint).getEntity() == caster && state != STATE.COOLING && (((LivingDamageEvent.Pre) procPoint).getNewDamage() > caster.getHealth() || stats.isCondition())) {
             if (!stats.isCondition())
                 caster.level().playSound(null, caster.getX(), caster.getY(), caster.getZ(), SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 0.25f + WarDance.rand.nextFloat() * 0.5f, 0.5f + WarDance.rand.nextFloat() * 0.5f);
             onStateChange(caster, stats, stats.getState(), STATE.ACTIVE);
-            procPoint.setCanceled(true);
+            ((LivingDamageEvent.Pre) procPoint).setNewDamage(0);
         }
         if (procPoint instanceof ConsumePostureEvent && state == STATE.ACTIVE) {
-            procPoint.setResult(Event.Result.ALLOW);
-            procPoint.setCanceled(true);
             ((ConsumePostureEvent) procPoint).setAmount(0);
             ((ConsumePostureEvent) procPoint).setResetCooldown(false);
         }
         if (procPoint instanceof LivingHealEvent && state == STATE.ACTIVE) {
             ((LivingHealEvent) procPoint).setAmount(0);
-            procPoint.setCanceled(true);
+            ((LivingHealEvent) procPoint).setCanceled(true);
         }
     }
 

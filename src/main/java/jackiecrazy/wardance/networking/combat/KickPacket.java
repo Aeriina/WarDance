@@ -1,5 +1,13 @@
 package jackiecrazy.wardance.networking.combat;
 
+import jackiecrazy.wardance.WarDance;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.handling.IPayloadHandler;
+
 import jackiecrazy.footwork.capability.resources.CombatData;
 import jackiecrazy.footwork.utils.GeneralUtils;
 import jackiecrazy.wardance.capability.flyingweapon.FlyingWeaponData;
@@ -14,13 +22,22 @@ import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-public class KickPacket {
+public class KickPacket implements CustomPacketPayload {
+    public static final Type<KickPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "kick_packet"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, KickPacket> STREAM_CODEC = StreamCodec.of(
+            (buf, pkt) -> new Encoder().accept(pkt, buf),
+            buf -> new Decoder().apply(buf)
+    );
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
     private int mob;
 
     public KickPacket(int id) {
@@ -43,12 +60,12 @@ public class KickPacket {
         }
     }
 
-    public static class Handler implements BiConsumer<KickPacket, Supplier<NetworkEvent.Context>> {
+    public static class Handler implements IPayloadHandler<KickPacket> {
 
         @Override
-        public void accept(KickPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
-            contextSupplier.get().enqueueWork(() -> {
-                ServerPlayer sender = contextSupplier.get().getSender();
+        public void handle(KickPacket packet, IPayloadContext contextSupplier) {
+            contextSupplier.enqueueWork(() -> {
+                ServerPlayer sender = (ServerPlayer) contextSupplier.player();
                 if (sender != null) {
                     Entity target=sender.level().getEntity(packet.mob);
                     if (FlyingWeaponData.getCap(sender).getHeldBlock() != null) {
@@ -70,7 +87,6 @@ public class KickPacket {
                     }
                 }
             });
-            contextSupplier.get().setPacketHandled(true);
         }
     }
 }

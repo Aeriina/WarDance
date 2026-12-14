@@ -5,7 +5,7 @@ import jackiecrazy.wardance.networking.meta.UpdateClientPermissionPacket;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 public class AmoPermissions implements IPermission {
 
@@ -98,6 +98,6 @@ public class AmoPermissions implements IPermission {
 
     private void sync() {
         if (boundTo instanceof ServerPlayer sp)
-            CombatChannel.INSTANCE.send(PacketDistributor.PLAYER.with(() -> sp), new UpdateClientPermissionPacket(boundTo.getId(), write()));
+            PacketDistributor.sendToPlayer(sp, new UpdateClientPermissionPacket(boundTo.getId(), write()));
     }
 }

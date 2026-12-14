@@ -18,33 +18,33 @@ import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 @Mixin(Gui.class)
 public abstract class MixinInternalDamage {
 
-
     @Unique
     private int tempHP;
 
     @Shadow
-    protected abstract void renderHeart(GuiGraphics p_283024_,
-                                        Gui.HeartType p_281393_,
-                                        int p_283636_,
-                                        int p_283279_,
-                                        int p_283188_,
-                                        boolean p_283440_,
-                                        boolean p_282496_);
+    protected abstract void renderHeart(GuiGraphics guiGraphics,
+                                        Gui.HeartType heartType,
+                                        int x,
+                                        int y,
+                                        boolean hardcore,
+                                        boolean halfHeart,
+                                        boolean blinking);
 
-    @Inject(method = "renderHearts", at = @At(value = "INVOKE", ordinal = 3, target = "Lnet/minecraft/client/gui/Gui;renderHeart(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Gui$HeartType;IIIZZ)V"), locals = LocalCapture.CAPTURE_FAILSOFT)
-    private void wherearewe(GuiGraphics p_282497_,
-                            Player p_168690_,
-                            int p_168691_,
-                            int p_168692_,
-                            int p_168693_,
-                            int p_168694_,
-                            float p_168695_,
-                            int p_168696_,
-                            int p_168697_,
-                            int p_168698_,
-                            boolean p_168699_,
+    @Inject(method = "renderHearts", at = @At(value = "INVOKE", ordinal = 3, target = "Lnet/minecraft/client/gui/Gui;renderHeart(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Gui$HeartType;IIZZZ)V"), locals = LocalCapture.CAPTURE_FAILSOFT, require = 0)
+    private void wherearewe(GuiGraphics guiGraphics,
+                            Player player,
+                            int x,
+                            int y,
+                            int height,
+                            int offsetHeartIndex,
+                            float maxHealth,
+                            int currentHealth,
+                            int displayHealth,
+                            int absorptionAmount,
+                            boolean renderHighlight,
                             CallbackInfo ci,
                             Gui.HeartType gui$hearttype,
+                            boolean flag,
                             int i,
                             int j,
                             int k,
@@ -54,26 +54,24 @@ public abstract class MixinInternalDamage {
                             int k1,
                             int l1,
                             int i2,
-                            int j2,
-                            boolean flag2) {
-        tempHP = j2;
+                            boolean flag1) {
+        tempHP = i2;
     }
 
     @Redirect(method = "renderHearts",
-            at = @At(value = "INVOKE", ordinal = 3, target = "Lnet/minecraft/client/gui/Gui;renderHeart(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Gui$HeartType;IIIZZ)V"))
+            at = @At(value = "INVOKE", ordinal = 3, target = "Lnet/minecraft/client/gui/Gui;renderHeart(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Gui$HeartType;IIZZZ)V"), require = 0)
     private void internalDamage(Gui instance,
                                 GuiGraphics graphics,
                                 Gui.HeartType heart,
-                                int i1,
-                                int i2,
-                                int i3,
-                                boolean b1,
-                                boolean b2) {
+                                int x,
+                                int y,
+                                boolean hardcore,
+                                boolean halfHeart,
+                                boolean blinking) {
         final LocalPlayer p = Minecraft.getInstance().player;
-        //your health is greater than what you technically have
-        if (tempHP > p.getHealth() - CombatData.getCap(p).getRecordedDamage())
-            renderHeart(graphics, Gui.HeartType.WITHERED, i1, i2, i3, b1, b2);
-        else renderHeart(graphics, heart, i1, i2, i3, b1, b2);
+        if (p != null && tempHP > p.getHealth() - CombatData.getCap(p).getRecordedDamage())
+            renderHeart(graphics, Gui.HeartType.WITHERED, x, y, hardcore, halfHeart, blinking);
+        else renderHeart(graphics, heart, x, y, hardcore, halfHeart, blinking);
     }
 
 }

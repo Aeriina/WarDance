@@ -1,4 +1,6 @@
 package jackiecrazy.wardance.mixin;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import jackiecrazy.footwork.capability.stylish.StylishData;
 import jackiecrazy.wardance.client.ClientEvents;
@@ -30,8 +32,8 @@ public class AttackCanceler {
             if(state!= WeaponStats.AttackState.UNDEFINED){
                 if(!WeaponStats.getSweepInfo(p.getMainHandItem(), p, state, false, null).hasInteractionType(WeaponInteractions.WeaponInteraction.InteractionType.SWEEP)){
                     ci.cancel();
-                    CombatChannel.INSTANCE.sendToServer(new RequestSweepPacket(true, null));
-                    //CombatUtils.processWeaponInteraction(p, null, InteractionHand.MAIN_HAND, p.getAttributeValue(ForgeMod.ENTITY_REACH.get()));
+                    PacketDistributor.sendToServer(new RequestSweepPacket(true, null));
+                    //CombatUtils.processWeaponInteraction(p, null, InteractionHand.MAIN_HAND, p.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE));
                     return;
                     //the amount of shit I put up with to keep compat...
                 }

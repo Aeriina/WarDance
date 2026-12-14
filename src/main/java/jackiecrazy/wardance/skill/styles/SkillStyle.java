@@ -57,7 +57,7 @@ public abstract class SkillStyle extends Skill {
     }
 
     public ResourceLocation icon() {
-        return new ResourceLocation("wardance:textures/skill/styles/" + getRegistryName().getPath() + ".png");
+        return ResourceLocation.parse("wardance:textures/skill/styles/" + getRegistryName().getPath() + ".png");
     }
 
     @Override

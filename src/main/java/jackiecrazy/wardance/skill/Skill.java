@@ -27,11 +27,11 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.player.CriticalHitEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nonnull;
@@ -53,6 +53,8 @@ public abstract class Skill extends Move {
     protected static final HashSet<String> state = makeTag(SkillTags.state);
     protected static final HashSet<String> burst = makeTag(SkillTags.burst);
     protected static final HashSet<String> style = makeTag(SkillTags.style);
+    public static final ThreadLocal<EventPriority> currentPhase = ThreadLocal.withInitial(() -> EventPriority.NORMAL);
+    public static EventPriority getPhase(Event e) { return currentPhase.get(); }
     private ResourceLocation registryName;
     private SkillCategory category = SkillColors.none;
     private boolean challenge;
@@ -73,12 +75,12 @@ public abstract class Skill extends Move {
 
     @Nullable
     public static Skill getSkill(String name) {
-        return getSkill(new ResourceLocation(name));
+        return getSkill(ResourceLocation.parse(name));
     }
 
     @Nullable
     public static Skill getSkill(ResourceLocation name) {
-        return WarSkills.SUPPLIER.get().getValue(name);
+        return WarSkills.REGISTRY.get(name);
     }
 
     public boolean hasChallenge() {
@@ -221,7 +223,7 @@ public abstract class Skill extends Move {
 
     public ResourceLocation icon() {
         if (getArchetype() != SkillArchetypes.none) return getArchetype().icon();
-        return new ResourceLocation("wardance:textures/skill/" + getRegistryName().getPath() + ".png");
+        return ResourceLocation.parse("wardance:textures/skill/" + getRegistryName().getPath() + ".png");
     }
 
     public Color getColor() {
@@ -364,7 +366,7 @@ public abstract class Skill extends Move {
     }
 
     protected void attackCooldown(Event e, LivingEntity caster, SkillData stats) {
-        if (e instanceof LivingAttackEvent el && !CombatData.getCap(caster).alreadyProc("oncePerAttack") && el.getEntity() != caster && DamageUtils.isMeleeAttack(el.getSource()) && stats.getState() == STATE.COOLING && e.getPhase() == EventPriority.HIGHEST) {
+        if (e instanceof LivingIncomingDamageEvent el && !CombatData.getCap(caster).alreadyProc("oncePerAttack") && el.getEntity() != caster && DamageUtils.isMeleeAttack(el.getSource()) && stats.getState() == STATE.COOLING && Skill.getPhase(e) == EventPriority.HIGHEST) {
             stats.decrementDuration();
         }
     }
@@ -423,11 +425,11 @@ public abstract class Skill extends Move {
                            boolean flag,
                            float arbitrary) {
         SkillResourceEvent sre = new SkillResourceEvent(caster, target, this);
-        MinecraftForge.EVENT_BUS.post(sre);
+        NeoForge.EVENT_BUS.post(sre);
         if (!sre.isCanceled() && CombatData.getCap(caster).getSpirit() >= sre.getSpirit()) {
             SkillCastEvent sce = initializeCast(caster, target, SkillUtils.getSkillEffectiveness(caster), sre.getSpirit(), duration, flag, arbitrary);
 
-            MinecraftForge.EVENT_BUS.post(sce);
+            NeoForge.EVENT_BUS.post(sce);
             if (sce.getSpirit() > 0)
                 CombatData.getCap(caster).consumeSpirit(sce.getSpirit());
             //change quiver
@@ -446,7 +448,7 @@ public abstract class Skill extends Move {
     protected void setCooldown(LivingEntity caster, SkillData a, float duration) {
         if (caster == null) return;
         SkillCooldownEvent sce = new SkillCooldownEvent(caster, this, duration);
-        MinecraftForge.EVENT_BUS.post(sce);
+        NeoForge.EVENT_BUS.post(sce);
 //        if (getParentSkill() != null)
 //            CasterData.getCap(caster).setSkillCooldown(getParentSkill(), sce.getCooldown());
         a.flagCondition(false);
@@ -470,7 +472,7 @@ public abstract class Skill extends Move {
     }
 
     protected boolean activate(LivingEntity caster, float duration, boolean flag, float something) {
-        return activate(caster, (float) caster.getAttributeValue(WarAttributes.SKILL_EFFECTIVENESS.get()), duration, flag, something);
+        return activate(caster, (float) caster.getAttributeValue(WarAttributes.SKILL_EFFECTIVENESS), duration, flag, something);
     }
 
     /**
@@ -568,7 +570,7 @@ public abstract class Skill extends Move {
     }
 
     protected boolean isCrit(CriticalHitEvent c) {
-        return (c.getResult() == Event.Result.DEFAULT && c.isVanillaCritical()) || c.getResult() == Event.Result.ALLOW;
+        return c.isCriticalHit();
     }
 
     public int getAimRange(LivingEntity caster, SkillData sd) {

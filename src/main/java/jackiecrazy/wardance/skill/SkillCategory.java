@@ -40,7 +40,7 @@ public class SkillCategory {
     }
 
     public ResourceLocation baseName() {
-        return new ResourceLocation(WarDance.MODID, category);
+        return ResourceLocation.fromNamespaceAndPath(WarDance.MODID, category);
     }
 
     public Component name() {
@@ -52,7 +52,7 @@ public class SkillCategory {
     }
 
     public ResourceLocation icon() {
-        return new ResourceLocation("wardance:textures/skill/categories/" + category + ".png");
+        return ResourceLocation.parse("wardance:textures/skill/categories/" + category + ".png");
     }
 
     public Color getColor() {

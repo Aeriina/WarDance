@@ -1,18 +1,35 @@
 package jackiecrazy.wardance.networking.movement;
 
+import jackiecrazy.wardance.WarDance;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.handling.IPayloadHandler;
+
 import jackiecrazy.wardance.capability.flyingweapon.FlyingWeaponData;
 import jackiecrazy.wardance.capability.flyingweapon.IFlyingWeapon;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-public class GrapplePacket {
+public class GrapplePacket implements CustomPacketPayload {
+    public static final Type<GrapplePacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "grapple_packet"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, GrapplePacket> STREAM_CODEC = StreamCodec.of(
+            (buf, pkt) -> new Encoder().accept(pkt, buf),
+            buf -> new Decoder().apply(buf)
+    );
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
     Vec3 destination;
     int entID;
 
@@ -38,12 +55,12 @@ public class GrapplePacket {
         }
     }
 
-    public static class Handler implements BiConsumer<GrapplePacket, Supplier<NetworkEvent.Context>> {
+    public static class Handler implements IPayloadHandler<GrapplePacket> {
 
         @Override
-        public void accept(GrapplePacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
-            contextSupplier.get().enqueueWork(() -> {
-                ServerPlayer sender = contextSupplier.get().getSender();
+        public void handle(GrapplePacket packet, IPayloadContext contextSupplier) {
+            contextSupplier.enqueueWork(() -> {
+                ServerPlayer sender = (ServerPlayer) contextSupplier.player();
                 if (sender == null) return;
                 final IFlyingWeapon cap = FlyingWeaponData.getCap(sender);
                 sender.resetFallDistance();
@@ -53,7 +70,6 @@ public class GrapplePacket {
                     cap.getGrapple().setMotionTarget(found);
                 }
             });
-            contextSupplier.get().setPacketHandled(true);
         }
     }
 }

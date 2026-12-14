@@ -4,11 +4,12 @@ import jackiecrazy.footwork.capability.action.ActionData;
 import jackiecrazy.footwork.move.utils.ArgumentContext;
 import jackiecrazy.wardance.WarDance;
 import jackiecrazy.wardance.event.KickEvent;
-import net.minecraftforge.event.entity.EntityEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.EntityEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 
-@Mod.EventBusSubscriber(modid = WarDance.MODID)
+@EventBusSubscriber(modid = WarDance.MODID)
 public class WarCallbacks {
     @SubscribeEvent
     public static void callback(KickEvent e) {
@@ -23,7 +24,7 @@ public class WarCallbacks {
     }
 
     private static void cancelEvent(EntityEvent e) {
-        if (e.isCancelable() && e.getEntity().getPersistentData().getInt("cancel_event") == 1) e.setCanceled(true);
+        if (e instanceof net.neoforged.bus.api.ICancellableEvent ce && e.getEntity().getPersistentData().getInt("cancel_event") == 1) ce.setCanceled(true);
         e.getEntity().getPersistentData().remove("cancel_event");
     }
 }

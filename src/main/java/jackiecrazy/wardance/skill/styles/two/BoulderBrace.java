@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.skill.styles.two;
+import jackiecrazy.wardance.skill.Skill;
 
 import jackiecrazy.footwork.api.CombatDamageSource;
 import jackiecrazy.footwork.api.FootworkDamageArchetype;
@@ -24,22 +25,22 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.bus.api.Event;
 
 import java.util.UUID;
 
 public class BoulderBrace extends WarCry {
     public static final UUID uid = UUID.fromString("abe24c38-73e3-4551-9df4-e06e117699c1");
     public static final UUID sprinting = UUID.fromString("662A6B8D-DA3E-4C1C-8813-96EA6097278D");//this is the sprinting speed UUID so it'll remove sprinting bonus
-    private static final AttributeModifier brace = new AttributeModifier(uid, "boulder brace bonus", 2, AttributeModifier.Operation.ADDITION);
-    private static final AttributeModifier slow = new AttributeModifier(uid, "boulder brace debuff", -0.3, AttributeModifier.Operation.MULTIPLY_TOTAL);
-    private static final AttributeModifier fast = new AttributeModifier(uid, "boulder brace buff", 0.5, AttributeModifier.Operation.MULTIPLY_TOTAL);
+    private static final AttributeModifier brace = new AttributeModifier(SkillUtils.uuidToId(uid), 2, AttributeModifier.Operation.ADD_VALUE);
+    private static final AttributeModifier slow = new AttributeModifier(SkillUtils.uuidToId(uid), -0.3, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+    private static final AttributeModifier fast = new AttributeModifier(SkillUtils.uuidToId(uid), 0.5, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
         //TODO doesn't do fist crits?????
         final ICombatCapability cap = CombatData.getCap(caster);
-//        if (procPoint instanceof MeleePostureEvent.Defense pe && procPoint.getPhase() == EventPriority.HIGHEST && pe.getDamageSource() instanceof CombatDamageSource cds && cds.isCrit()) {
+//        if (procPoint instanceof MeleePostureEvent.Defense pe && Skill.getPhase(procPoint) == EventPriority.HIGHEST && pe.getDamageSource() instanceof CombatDamageSource cds && cds.isCrit()) {
 //            pe.setPostureConsumption(pe.getPostureConsumption() + (cap.getPostuetre() * SkillUtils.getSkillEffectiveness(caster) * cds.getCritDamage() / 2));
 //            cap.consumePosture(cap.getPosture() / 2);
 //
@@ -71,7 +72,7 @@ public class BoulderBrace extends WarCry {
                 }
 
             for (LivingEntity entity : caster.level().getEntitiesOfClass(LivingEntity.class, caster.getBoundingBoxForCulling().inflate(7), a -> !TargetingUtils.isAlly(a, caster))) {
-                entity.addEffect(new MobEffectInstance(FootworkEffects.ENFEEBLE.get(), (int) (60 * SkillUtils.getSkillEffectiveness(caster))));
+                entity.addEffect(new MobEffectInstance(FootworkEffects.ENFEEBLE, (int) (60 * SkillUtils.getSkillEffectiveness(caster))));
                 entity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, (int) (60 * SkillUtils.getSkillEffectiveness(caster))));
             }
         }
@@ -104,8 +105,8 @@ public class BoulderBrace extends WarCry {
             stats.addDuration(1);
             //slowly accelerate
             final float rollin = Math.min(60,stats.getDuration());
-            SkillUtils.modifyAttribute(caster, Attributes.MOVEMENT_SPEED, uid, (-0.3 + (rollin / 60)), AttributeModifier.Operation.MULTIPLY_TOTAL);
-            SkillUtils.modifyAttribute(caster, Attributes.MOVEMENT_SPEED, sprinting, 0.3 * (rollin / 60), AttributeModifier.Operation.MULTIPLY_TOTAL);
+            SkillUtils.modifyAttribute(caster, Attributes.MOVEMENT_SPEED, uid, (-0.3 + (rollin / 60)), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+            SkillUtils.modifyAttribute(caster, Attributes.MOVEMENT_SPEED, sprinting, 0.3 * (rollin / 60), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
             if (rollin == 30) {
                 stats.setState(STATE.ACTIVE);
             } else if (rollin > 30) {
@@ -126,19 +127,19 @@ public class BoulderBrace extends WarCry {
     }
 
     private void startMoving(LivingEntity caster) {
-        SkillUtils.removeAttribute(caster, WarAttributes.MAX_RALLY.get(), uid);
-        SkillUtils.removeAttribute(caster, WarAttributes.RALLY_REGEN.get(), uid);
-        SkillUtils.removeAttribute(caster, WarAttributes.RALLY_GUARD.get(), uid);
-        SkillUtils.removeAttribute(caster, WarAttributes.COMPOSURE.get(), uid);
+        SkillUtils.removeAttribute(caster, WarAttributes.MAX_RALLY, uid);
+        SkillUtils.removeAttribute(caster, WarAttributes.RALLY_REGEN, uid);
+        SkillUtils.removeAttribute(caster, WarAttributes.RALLY_GUARD, uid);
+        SkillUtils.removeAttribute(caster, WarAttributes.COMPOSURE, uid);
         SkillUtils.removeAttribute(caster, Attributes.KNOCKBACK_RESISTANCE, uid);
         //SkillUtils.removeAttribute(caster, Attributes.MOVEMENT_SPEED, slow);
     }
 
     private void beStill(LivingEntity caster, SkillData stats) {
-        SkillUtils.addAttribute(caster, WarAttributes.MAX_RALLY.get(), brace);
-        SkillUtils.addAttribute(caster, WarAttributes.RALLY_REGEN.get(), brace);
-        SkillUtils.addAttribute(caster, WarAttributes.RALLY_GUARD.get(), brace);
-        SkillUtils.addAttribute(caster, WarAttributes.COMPOSURE.get(), brace);
+        SkillUtils.addAttribute(caster, WarAttributes.MAX_RALLY, brace);
+        SkillUtils.addAttribute(caster, WarAttributes.RALLY_REGEN, brace);
+        SkillUtils.addAttribute(caster, WarAttributes.RALLY_GUARD, brace);
+        SkillUtils.addAttribute(caster, WarAttributes.COMPOSURE, brace);
         SkillUtils.removeAttribute(caster, Attributes.MOVEMENT_SPEED, sprinting);
         SkillUtils.addAttribute(caster, Attributes.MOVEMENT_SPEED, slow);
         stats.setState(STATE.INACTIVE);

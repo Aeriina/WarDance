@@ -14,18 +14,19 @@ import jackiecrazy.wardance.utils.SkillUtils;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.living.LootingLevelEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.enchanting.EnchantedEntityLootEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
 
-@Mod.EventBusSubscriber(modid = WarDance.MODID)
+@EventBusSubscriber(modid = WarDance.MODID)
 
 public class SplitTheSpoils extends Skill {
     /*
@@ -45,10 +46,10 @@ public class SplitTheSpoils extends Skill {
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void morePain(LivingHurtEvent e) {
+    public static void morePain(LivingDamageEvent.Pre e) {
         Marks.getCap(e.getEntity()).getActiveMark(WarSkills.SPOILS.get()).ifPresent(a -> {
             //more pain
-            e.setAmount(e.getAmount() * (1 + a.getDuration() * 0.05f));
+            e.setNewDamage(e.getNewDamage() * (1 + a.getDuration() * 0.05f));
         });
     }
 
@@ -71,11 +72,11 @@ public class SplitTheSpoils extends Skill {
     }
 
     @SubscribeEvent()
-    public static void loot(LootingLevelEvent e) {
+    public static void loot(EnchantedEntityLootEvent e) {
         //phat loot
         if (e.getDamageSource() != null && e.getDamageSource().getEntity() instanceof LivingEntity attacker)
             Marks.getCap(attacker).getActiveMark(WarSkills.SPOILS.get()).ifPresent(a -> {
-                e.setLootingLevel(e.getLootingLevel() + GeneralUtils.randomRound(a.getDuration() / 20d));
+                e.setEnchantmentLevel(e.getEnchantmentLevel() + (int) Math.round(a.getDuration() / 20d));
             });
     }
 
@@ -117,7 +118,7 @@ public class SplitTheSpoils extends Skill {
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData pd, LivingEntity target) {
-        if (procPoint.getPhase() != EventPriority.LOWEST) return;
+        if (Skill.getPhase(procPoint) != EventPriority.LOWEST) return;
         if (procPoint instanceof StunEvent && target!=null) {
             addBounty(caster, target);
         }

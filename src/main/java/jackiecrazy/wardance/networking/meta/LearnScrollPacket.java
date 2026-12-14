@@ -1,5 +1,12 @@
 package jackiecrazy.wardance.networking.meta;
 
+import jackiecrazy.wardance.WarDance;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.handling.IPayloadHandler;
+
 import jackiecrazy.wardance.capability.permission.PermissionData;
 import jackiecrazy.wardance.items.ScrollItem;
 import jackiecrazy.wardance.skill.Skill;
@@ -7,14 +14,23 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-public class LearnScrollPacket {
-    private static final ResourceLocation DUMMY = new ResourceLocation("wardance:thisisadummy");
+public class LearnScrollPacket implements CustomPacketPayload {
+    public static final Type<LearnScrollPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "learn_scroll_packet"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, LearnScrollPacket> STREAM_CODEC = StreamCodec.of(
+            (buf, pkt) -> new Encoder().accept(pkt, buf),
+            buf -> new Decoder().apply(buf)
+    );
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+    private static final ResourceLocation DUMMY = ResourceLocation.parse("wardance:thisisadummy");
     private Skill l;
     private boolean offhand;
 
@@ -40,12 +56,12 @@ public class LearnScrollPacket {
         }
     }
 
-    public static class Handler implements BiConsumer<LearnScrollPacket, Supplier<NetworkEvent.Context>> {
+    public static class Handler implements IPayloadHandler<LearnScrollPacket> {
 
         @Override
-        public void accept(LearnScrollPacket updateSkillPacket, Supplier<NetworkEvent.Context> contextSupplier) {
-            contextSupplier.get().enqueueWork(() -> {
-                ServerPlayer sender = contextSupplier.get().getSender();
+        public void handle(LearnScrollPacket updateSkillPacket, IPayloadContext contextSupplier) {
+            contextSupplier.enqueueWork(() -> {
+                ServerPlayer sender = (ServerPlayer) contextSupplier.player();
                 //hard no go
                 if (!PermissionData.getCap(sender).canEnterCombatMode()) {
                     return;
@@ -54,7 +70,6 @@ public class LearnScrollPacket {
                     ScrollItem.learnSkill(sender, sender.getItemInHand(updateSkillPacket.offhand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND), updateSkillPacket.l);
                 }
             });
-            contextSupplier.get().setPacketHandled(true);
         }
     }
 }

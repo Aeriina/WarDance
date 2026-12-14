@@ -11,8 +11,8 @@ import jackiecrazy.wardance.skill.SkillData;
 import jackiecrazy.wardance.utils.SkillUtils;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -21,17 +21,17 @@ import java.util.UUID;
 
 public class Acrobatics extends Skill {
     public static final UUID aerial = UUID.fromString("662A6B8D-DA3E-4C1C-2213-96EA6097278D");
-    private static final AttributeModifier batics = new AttributeModifier(aerial, "acrobatics bonus", 0.4, AttributeModifier.Operation.ADDITION);
+    private static final AttributeModifier batics = new AttributeModifier(SkillUtils.uuidToId(aerial), 0.4, AttributeModifier.Operation.ADD_VALUE);
 
     @Override
     public boolean equippedTick(LivingEntity caster, SkillData stats) {
         if (!caster.onGround()) {
             if (stats.getState() != STATE.ACTIVE) {
-                SkillUtils.addAttribute(caster, WarAttributes.COMPOSURE.get(), batics);
+                SkillUtils.addAttribute(caster, WarAttributes.COMPOSURE, batics);
                 stats.setState(STATE.ACTIVE);
             }
         } else if (stats.getState() == STATE.ACTIVE) {
-            SkillUtils.removeAttribute(caster, WarAttributes.COMPOSURE.get(), batics);
+            SkillUtils.removeAttribute(caster, WarAttributes.COMPOSURE, batics);
             stats.setState(STATE.INACTIVE);
         }
         return super.equippedTick(caster, stats);
@@ -54,7 +54,7 @@ public class Acrobatics extends Skill {
                        STATE state,
                        SkillData stats,
                        @Nullable LivingEntity target) {
-        if (procPoint instanceof ConsumePostureEvent d && procPoint.getPhase() == EventPriority.HIGHEST && state != STATE.COOLING && d.getPostureConsumption() > 0 && d.getEntity() == caster) {
+        if (procPoint instanceof ConsumePostureEvent d && Skill.getPhase(procPoint) == EventPriority.HIGHEST && state != STATE.COOLING && d.getPostureConsumption() > 0 && d.getEntity() == caster) {
             if (d.getType() != ConsumePostureEvent.TYPE.NONE && state != STATE.COOLING && !caster.onGround() && d.success()) {
                 //            float str = -Math.min(procPoint.getPostureConsumption() / 2, 2) * stats.getEffectiveness();
                 //            caster.setDeltaMovement(caster.getDeltaMovement().add(caster.position().vectorTo(target.position()).normalize().scale(str)));

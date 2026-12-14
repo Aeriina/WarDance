@@ -13,28 +13,29 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.Nonnull;
 import java.util.HashSet;
 import java.util.UUID;
 
-@Mod.EventBusSubscriber(modid = WarDance.MODID)
+@EventBusSubscriber(modid = WarDance.MODID)
 public class Wrestle extends Skill {
     private final HashSet<String> unarm = makeTag(SkillTags.offensive, SkillTags.physical, SkillTags.unarmed);
     UUID slow = UUID.fromString("abe24c38-73e3-4551-9ef4-e16e117699c1");
 
     @SubscribeEvent
-    public static void wrestle(LivingDamageEvent e) {
+    public static void wrestle(LivingDamageEvent.Pre e) {
         if (!e.getEntity().isEffectiveAi()) return;
         LivingEntity target = e.getEntity();
         Entity t = e.getSource().getEntity();
         //black mark stealing health/posture/spirit
-        if (e.getAmount() > 0 && DamageUtils.isMeleeAttack(e.getSource()) && t instanceof LivingEntity attacker) {
+        if (e.getNewDamage() > 0 && DamageUtils.isMeleeAttack(e.getSource()) && t instanceof LivingEntity attacker) {
 //            Marks.getCap(target).getActiveMark(WarSkills.WRESTLE.get()).ifPresent(a -> {
 //                a.addArbitraryFloat(-1);
 //                if (a.getArbitraryFloat() < 0) a.setDuration(-999);
@@ -83,7 +84,7 @@ public class Wrestle extends Skill {
     public boolean equippedTick(LivingEntity caster, SkillData stats) {
         activeTick(stats);
         if (stats.getState() == STATE.ACTIVE) {
-            SkillUtils.modifyAttribute(caster, Attributes.MOVEMENT_SPEED, slow, -0.5, AttributeModifier.Operation.MULTIPLY_TOTAL);
+            SkillUtils.modifyAttribute(caster, Attributes.MOVEMENT_SPEED, slow, -0.5, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         }
         if (cooldownTick(stats)) {
             return true;
@@ -103,15 +104,15 @@ public class Wrestle extends Skill {
         //boing
         SkillUtils.updateTetheringVelocity(caster, target, 2);
         //effects
-        target.addEffect(new MobEffectInstance(FootworkEffects.ENFEEBLE.get(), 10));
-        target.addEffect(new MobEffectInstance(FootworkEffects.UNSTEADY.get(), 10));
+        target.addEffect(new MobEffectInstance(FootworkEffects.ENFEEBLE, 10));
+        target.addEffect(new MobEffectInstance(FootworkEffects.UNSTEADY, 10));
         sd.decrementDuration(0.05f);
         return super.markTick(caster, target, sd);
     }
 
     @Override
     public void onUnequip(LivingEntity caster, SkillData stats) {
-        SkillUtils.modifyAttribute(caster, Attributes.MOVEMENT_SPEED, slow, 0, AttributeModifier.Operation.MULTIPLY_TOTAL);
+        SkillUtils.modifyAttribute(caster, Attributes.MOVEMENT_SPEED, slow, 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     }
 
     @Override
@@ -130,7 +131,7 @@ public class Wrestle extends Skill {
         }
         if (to == STATE.COOLING) {
             setCooldown(caster, prev, 10);
-            SkillUtils.modifyAttribute(caster, Attributes.MOVEMENT_SPEED, slow, 0, AttributeModifier.Operation.MULTIPLY_TOTAL);
+            SkillUtils.modifyAttribute(caster, Attributes.MOVEMENT_SPEED, slow, 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         }
         return boundCast(prev, from, to);
     }
@@ -138,17 +139,17 @@ public class Wrestle extends Skill {
     @Nullable
     @Override
     public SkillData onMarked(LivingEntity caster, LivingEntity target, SkillData sd, @Nullable SkillData existing) {
-        SkillUtils.modifyAttribute(target, Attributes.ATTACK_SPEED, slow, -0.2, AttributeModifier.Operation.MULTIPLY_TOTAL);
+        SkillUtils.modifyAttribute(target, Attributes.ATTACK_SPEED, slow, -0.2, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         return super.onMarked(caster, target, sd, existing);
     }
 
     @Override
     public void onMarkEnd(LivingEntity caster, LivingEntity target, SkillData sd) {
         if (caster != null) {
-            SkillUtils.modifyAttribute(caster, Attributes.MOVEMENT_SPEED, slow, 0, AttributeModifier.Operation.MULTIPLY_TOTAL);
+            SkillUtils.modifyAttribute(caster, Attributes.MOVEMENT_SPEED, slow, 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
             markUsed(caster);
         }
-        SkillUtils.modifyAttribute(target, Attributes.ATTACK_SPEED, slow, 0, AttributeModifier.Operation.MULTIPLY_TOTAL);
+        SkillUtils.modifyAttribute(target, Attributes.ATTACK_SPEED, slow, 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         super.onMarkEnd(caster, target, sd);
     }
 

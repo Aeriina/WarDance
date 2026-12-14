@@ -1,4 +1,6 @@
 package jackiecrazy.wardance.skill.heavyblow;
+import jackiecrazy.wardance.skill.Skill;
+import net.neoforged.neoforge.common.util.TriState;
 
 import jackiecrazy.footwork.capability.stylish.StylishData;
 import jackiecrazy.wardance.WarDance;
@@ -10,13 +12,14 @@ import jackiecrazy.wardance.skill.SkillData;
 import jackiecrazy.wardance.registries.WarSkills;
 import jackiecrazy.wardance.utils.SkillUtils;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.event.entity.player.CriticalHitEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 
-@Mod.EventBusSubscriber(modid = WarDance.MODID)
+@EventBusSubscriber(modid = WarDance.MODID)
 public class Momentum extends HeavyBlow {
 
     @SubscribeEvent(priority = EventPriority.LOW)
@@ -26,9 +29,9 @@ public class Momentum extends HeavyBlow {
         if (cap.getEquippedSkillsAndStyle().contains(WarSkills.MOMENTUM.get())) {
             cap.getSkillData(WarSkills.MOMENTUM.get()).ifPresent(stats -> {
                 if (stats.getArbitraryFloat() == 0) {
-                    procPoint.setResult(Event.Result.ALLOW);
-                    procPoint.setDamageModifier(procPoint.getDamageModifier() + 0.005f * SkillUtils.getSkillEffectiveness(procPoint.getEntity()) * power(StylishData.getCap(procPoint.getEntity()).getCombo(), 2));
-                } else procPoint.setResult(Event.Result.DENY);
+                    procPoint.setCriticalHit(true);
+                    procPoint.setDamageMultiplier(procPoint.getDamageMultiplier() + 0.005f * SkillUtils.getSkillEffectiveness(procPoint.getEntity()) * power(StylishData.getCap(procPoint.getEntity()).getCombo(), 2));
+                } else procPoint.setCriticalHit(false);
             });
         }
     }
@@ -41,7 +44,7 @@ public class Momentum extends HeavyBlow {
             combo %= 7 - (int)StylishData.getCap(caster).getCombo();
             stats.setArbitraryFloat(combo);
         }
-        if (procPoint instanceof MeleePostureEvent.Defense && ((MeleePostureEvent.Defense) procPoint).getDefendingHand() != null && procPoint.getPhase() == EventPriority.HIGHEST && ((MeleePostureEvent.Defense) procPoint).getAttacker() == caster) {
+        if (procPoint instanceof MeleePostureEvent.Defense && ((MeleePostureEvent.Defense) procPoint).getDefendingHand() != null && Skill.getPhase(procPoint) == EventPriority.HIGHEST && ((MeleePostureEvent.Defense) procPoint).getAttacker() == caster) {
             ((MeleePostureEvent.Defense) procPoint).setPostureConsumption(((MeleePostureEvent.Defense) procPoint).getPostureConsumption() + 0.01f * SkillUtils.getSkillEffectiveness(caster) * power(StylishData.getCap(caster).getCombo(), 2));
         }
     }

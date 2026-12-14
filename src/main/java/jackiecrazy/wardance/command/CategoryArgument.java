@@ -25,7 +25,7 @@ import java.util.stream.Stream;
 public class CategoryArgument implements ArgumentType<SkillCategory> {
 
     public static final SuggestionProvider<CommandSourceStack> COLORS = SuggestionProviders
-            .register(new ResourceLocation(WarDance.MODID, "skill_categories"),
+            .register(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "skill_categories"),
                     (context, builder) -> SharedSuggestionProvider.suggest(
                             Skill.categoryMap.keySet().stream().map(SkillCategory::rawName),
                             builder));//, Skill::getRegistryName, (type) -> Component.translatable(Util.makeDescriptionId("skill", type))));

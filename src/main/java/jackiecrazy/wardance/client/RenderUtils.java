@@ -21,7 +21,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.MinecraftForge;
+import net.neoforged.neoforge.common.NeoForge;
 
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
@@ -29,9 +29,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-//@Mod.EventBusSubscriber(value = Dist.CLIENT, modid = WarDance.MODID)
+//@EventBusSubscriber(value = Dist.CLIENT, modid = WarDance.MODID)
 public class RenderUtils {
-    public static final ResourceLocation cooldown = new ResourceLocation(WarDance.MODID, "textures/skill/blank.png");
+    public static final ResourceLocation cooldown = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "textures/skill/blank.png");
     public static DecimalFormat formatter = new DecimalFormat("0.0", DecimalFormatSymbols.getInstance(Locale.ENGLISH));
     public static DecimalFormat formatter_truncate = new DecimalFormat("0", DecimalFormatSymbols.getInstance(Locale.ENGLISH));
 
@@ -58,8 +58,7 @@ public class RenderUtils {
             return;
         }
         int xm = (x + x2) / 2, ym = (y + y2) / 2; // middle point
-        BufferBuilder bufferbuilder = Tesselator.getInstance().getBuilder();
-        bufferbuilder.begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_TEX_COLOR);
+        BufferBuilder bufferbuilder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_TEX_COLOR);
         drawVertex(bufferbuilder, xm, ym);
         drawVertex(bufferbuilder, xm, y);
 // draw corners:
@@ -78,7 +77,7 @@ public class RenderUtils {
             vy /= vl;
         }
         drawVertex(bufferbuilder, (int) (xm + vx * (x2 - x) / 2), (int) (ym + vy * (y2 - y) / 2));
-        Tesselator.getInstance().end();
+        com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(bufferbuilder.buildOrThrow());
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1F);
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
@@ -86,7 +85,7 @@ public class RenderUtils {
     }
 
     private static void drawVertex(BufferBuilder bufferbuilder, int x, int y) {
-        bufferbuilder.vertex(x, y, 0.0D).uv(0, 0).color(32, 32, 32, 205).endVertex();
+        bufferbuilder.addVertex(x, y, 0.0F).setUv(0, 0).setColor(32, 32, 32, 205);
     }
 
     public static void openScrollScreen(boolean off, Skill... sk) {

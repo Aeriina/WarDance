@@ -1,17 +1,31 @@
 package jackiecrazy.wardance.networking.sync;
 
+import jackiecrazy.wardance.WarDance;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.handling.IPayloadHandler;
 
 import java.util.function.BiConsumer;
 import java.util.function.Function;
-import java.util.function.Supplier;
 
-public class UpdateAttackCooldownPacket {
+public class UpdateAttackCooldownPacket implements CustomPacketPayload {
+    public static final Type<UpdateAttackCooldownPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "update_attack_cooldown_packet"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, UpdateAttackCooldownPacket> STREAM_CODEC = StreamCodec.of(
+            (buf, pkt) -> new Encoder().accept(pkt, buf),
+            buf -> new Decoder().apply(buf)
+    );
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
     int e;
     int icc;
 
@@ -37,17 +51,14 @@ public class UpdateAttackCooldownPacket {
         }
     }
 
-    public static class Handler implements BiConsumer<UpdateAttackCooldownPacket, Supplier<NetworkEvent.Context>> {
+    public static class Handler implements IPayloadHandler<UpdateAttackCooldownPacket> {
 
         @Override
-        public void accept(UpdateAttackCooldownPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
-            contextSupplier.get().enqueueWork(() -> {
-                DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
-                    if (Minecraft.getInstance().level != null && Minecraft.getInstance().level.getEntity(packet.e) instanceof LivingEntity e)
-                       e.attackStrengthTicker = packet.icc;
-                });
+        public void handle(UpdateAttackCooldownPacket packet, IPayloadContext contextSupplier) {
+            contextSupplier.enqueueWork(() -> {
+                if (Minecraft.getInstance().level != null && Minecraft.getInstance().level.getEntity(packet.e) instanceof LivingEntity e)
+                    e.attackStrengthTicker = packet.icc;
             });
-            contextSupplier.get().setPacketHandled(true);
         }
     }
 }

@@ -1,12 +1,11 @@
 package jackiecrazy.wardance.entity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 
 import jackiecrazy.footwork.api.CombatDamageSource;
 import jackiecrazy.footwork.api.FootworkDamageArchetype;
-import jackiecrazy.footwork.api.FootworkSerializers;
 import jackiecrazy.footwork.capability.resources.CombatData;
 import jackiecrazy.footwork.entity.flyingweapon.FlyingItemEntity;
 import jackiecrazy.footwork.entity.flyingweapon.FlyingWeaponEffect;
-import jackiecrazy.footwork.entity.flyingweapon.FlyingWeaponState;
 import jackiecrazy.footwork.move.motionframe.*;
 import jackiecrazy.footwork.move.motionframe.render.RenderItemGroup;
 import jackiecrazy.footwork.move.utils.ArgumentContext;
@@ -41,7 +40,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.ForgeMod;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Vector3f;
 
@@ -54,7 +52,7 @@ public class FlyingWeaponEntity extends FlyingItemEntity implements IDrag {
     protected static final EntityDataAccessor<Float> DRAG_STRENGTH = SynchedEntityData.defineId(FlyingWeaponEntity.class, EntityDataSerializers.FLOAT);
     protected static final EntityDataAccessor<Float> SPEED = SynchedEntityData.defineId(FlyingWeaponEntity.class, EntityDataSerializers.FLOAT);
     protected static final EntityDataAccessor<Integer> DRAG_TIME = SynchedEntityData.defineId(FlyingWeaponEntity.class, EntityDataSerializers.INT);
-    protected static final EntityDataAccessor<MotionManager> DRAG_POSE = SynchedEntityData.defineId(FlyingWeaponEntity.class, FootworkSerializers.MM.get());
+    protected static final EntityDataAccessor<MotionManager> DRAG_POSE = SynchedEntityData.defineId(FlyingWeaponEntity.class, MotionManager.SERIALIZER);
     protected static final EntityDataAccessor<Vector3f> DRAG_OFFSET = SynchedEntityData.defineId(FlyingWeaponEntity.class, EntityDataSerializers.VECTOR3);
     protected final List<Entity> alreadyHit = new ArrayList<>();
     protected HashMap<Entity, Integer> dragging = new HashMap<>();
@@ -81,13 +79,13 @@ public class FlyingWeaponEntity extends FlyingItemEntity implements IDrag {
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(DRAG_STRENGTH, 3f);
-        this.entityData.define(DRAG_TIME, 0);
-        this.entityData.define(SPEED, 1f);
-        this.entityData.define(DRAG_OFFSET, new Vector3f(0, 0, 0));
-        this.entityData.define(DRAG_POSE, new MotionManagers.FixedMM(new MotionFrame(new Vec3(0, 0, 1), new Vec3(0, 0, 1)), 5));
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DRAG_STRENGTH, 3f);
+        builder.define(DRAG_TIME, 0);
+        builder.define(SPEED, 1f);
+        builder.define(DRAG_OFFSET, new Vector3f(0, 0, 0));
+        builder.define(DRAG_POSE, new MotionManagers.FixedMM(new MotionFrame(new Vec3(0, 0, 1), new Vec3(0, 0, 1)), 5));
     }
 
     @Nullable
@@ -291,7 +289,7 @@ public class FlyingWeaponEntity extends FlyingItemEntity implements IDrag {
 
     @Override
     protected void handleBlockCollisions() {
-        if (getState() == FlyingWeaponState.THROW_NATURAL) {
+        if (getState() == FlyingItemEntity.STATE.THROW_NATURAL) {
             if (getDeltaMovement().lengthSqr() == 0) return;
 
             BlockHitResult hit = level().clip(new ClipContext(position(), position().add(getDeltaMovement()), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
@@ -308,7 +306,7 @@ public class FlyingWeaponEntity extends FlyingItemEntity implements IDrag {
         RenderItemGroup temp = getCosmeticItem();
         setHeldItem(getHeldItem().copyWithCount(1));
         setCosmeticItem(temp);
-        getEntityData().set(CURRENT_STATE, FlyingWeaponState.THROW_NATURAL);
+        getEntityData().set(CURRENT_STATE, FlyingItemEntity.STATE.THROW_NATURAL);
         //setEffect(FlyingWeaponEffect.WEAPON);
         entityData.set(IDLE_TICK, 0);
         setDeltaMovement(to.subtract(position()).normalize().scale(strength));
@@ -335,7 +333,7 @@ public class FlyingWeaponEntity extends FlyingItemEntity implements IDrag {
 
     @Override
     public boolean isIdle() {
-        return super.isIdle() && getState() == FlyingWeaponState.FOLLOW;
+        return super.isIdle() && getState() == FlyingItemEntity.STATE.FOLLOW;
     }
 
     @Override
@@ -415,7 +413,7 @@ public class FlyingWeaponEntity extends FlyingItemEntity implements IDrag {
         }
         if (!isIdle()) {
         } else if (getOwner() != null) {
-            setInteractionRange((float) getOwner().getAttributeValue(ForgeMod.ENTITY_REACH.get()));
+            setInteractionRange((float) getOwner().getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE));
             //setTrailColor(DEFAULT_TRAIL_COLOR);
         }
         return ret;

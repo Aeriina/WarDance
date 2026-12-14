@@ -1,10 +1,11 @@
 package jackiecrazy.wardance.skill.styles.two;
+import jackiecrazy.wardance.skill.Skill;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 
 import jackiecrazy.footwork.api.CombatDamageSource;
 import jackiecrazy.footwork.capability.resources.CombatData;
 import jackiecrazy.footwork.capability.stylish.StylishData;
 import jackiecrazy.footwork.entity.flyingweapon.FlyingItemEntity;
-import jackiecrazy.footwork.entity.flyingweapon.FlyingWeaponState;
 import jackiecrazy.footwork.event.DodgeEvent;
 import jackiecrazy.wardance.WarDance;
 import jackiecrazy.wardance.registries.WarEntities;
@@ -20,30 +21,29 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.ForgeMod;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
 import java.util.UUID;
 
 public class WindScar extends WarCry {
-    private static final AttributeModifier reach = new AttributeModifier(UUID.fromString("abe24c38-73e3-4551-9df4-e06e117699c1"), "wind scar bonus", 1.5, AttributeModifier.Operation.ADDITION);
+    private static final AttributeModifier reach = new AttributeModifier(SkillUtils.uuidToId(UUID.fromString("abe24c38-73e3-4551-9df4-e06e117699c1")), 1.5, AttributeModifier.Operation.ADD_VALUE);
     private final HashSet<String> tag = makeTag("chant", ProcPoints.on_being_hurt, ProcPoints.melee, ProcPoints.recharge_time, ProcPoints.recharge_sleep);
     private final HashSet<String> no = makeTag((("sweep")));
 
     @Override
     public void onEquip(LivingEntity caster) {
-        SkillUtils.addAttribute(caster, ForgeMod.ENTITY_REACH.get(), reach);
+        SkillUtils.addAttribute(caster, Attributes.ENTITY_INTERACTION_RANGE, reach);
         super.onEquip(caster);
     }
 
     @Override
     public void onUnequip(LivingEntity caster, SkillData stats) {
-        SkillUtils.removeAttribute(caster, ForgeMod.ENTITY_REACH.get(), reach);
+        SkillUtils.removeAttribute(caster, Attributes.ENTITY_INTERACTION_RANGE, reach);
         super.onUnequip(caster, stats);
     }
 
@@ -84,8 +84,8 @@ public class WindScar extends WarCry {
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
-        if (procPoint.getPhase() != EventPriority.LOWEST) return;
-        if (procPoint instanceof LivingAttackEvent hurt && hurt.getEntity() == target) {
+        if (Skill.getPhase(procPoint) != EventPriority.LOWEST) return;
+        if (procPoint instanceof LivingIncomingDamageEvent hurt && hurt.getEntity() == target) {
             stats.addTarget(target);
             if(!CombatData.getCap(caster).alreadyProc("oncePerAttack")) {
                 switch (CombatUtils.getAttackState(caster)) {
@@ -96,7 +96,7 @@ public class WindScar extends WarCry {
             if (hurt.getSource().getDirectEntity() instanceof Projectile && (!(hurt.getSource() instanceof CombatDamageSource cds) || cds.getSkillUsed() != this))
                 windPressure(caster, stats, 1);
         }
-        if (procPoint instanceof LivingHurtEvent hurt && hurt.getEntity() == target) {
+        if (procPoint instanceof LivingDamageEvent.Pre hurt && hurt.getEntity() == target) {
             //reduce damage for repeated hits
             if (hurt.getSource() instanceof CombatDamageSource cds && cds.getSkillUsed() == this)
                 mark(caster, target, 4f);
@@ -137,7 +137,7 @@ public class WindScar extends WarCry {
                 Vec3 look = caster.getLookAngle().reverse();
                 fwe.moveTo(caster.getX() + look.x + interpol.x, caster.getEyeY() + look.y + interpol.y, caster.getZ() + look.z + interpol.z);
                 fwe.yeet(caster.getEyePosition().add(look).add(interpol.scale(3)), 2.5);
-                fwe.setState(FlyingWeaponState.THROW_TRACK);
+                fwe.setState(FlyingItemEntity.STATE.THROW_TRACK);
                 fwe.addTargets(d.getTargets());
                 fwe.setInteractionRange(1f);
                 caster.level().addFreshEntity(fwe);

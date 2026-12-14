@@ -1,54 +1,38 @@
 package jackiecrazy.wardance.networking.meta;
 
+import jackiecrazy.wardance.WarDance;
 import jackiecrazy.wardance.capability.permission.PermissionData;
 import jackiecrazy.wardance.client.RenderUtils;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkEvent;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-import java.util.function.BiConsumer;
-import java.util.function.Function;
-import java.util.function.Supplier;
+public class OpenManualScreenPacket implements CustomPacketPayload {
+    public static final Type<OpenManualScreenPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "open_manual_screen"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, OpenManualScreenPacket> STREAM_CODEC = StreamCodec.of(
+            (buf, pkt) -> buf.writeBoolean(pkt.off),
+            buf -> new OpenManualScreenPacket(buf.readBoolean())
+    );
 
-public class OpenManualScreenPacket {
     private final boolean off;
 
     public OpenManualScreenPacket(boolean offhand) {
         off = offhand;
     }
 
-    public static class Encoder implements BiConsumer<OpenManualScreenPacket, FriendlyByteBuf> {
-
-        @Override
-        public void accept(OpenManualScreenPacket updateSkillPacket, FriendlyByteBuf packetBuffer) {
-            packetBuffer.writeBoolean(updateSkillPacket.off);
-        }
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 
-    public static class Decoder implements Function<FriendlyByteBuf, OpenManualScreenPacket> {
-
-        @Override
-        public OpenManualScreenPacket apply(FriendlyByteBuf packetBuffer) {
-            boolean buffer = packetBuffer.readBoolean();
-            return new OpenManualScreenPacket(buffer);
-        }
-    }
-
-    public static class Handler implements BiConsumer<OpenManualScreenPacket, Supplier<NetworkEvent.Context>> {
-
-        @Override
-        public void accept(OpenManualScreenPacket updateSkillPacket, Supplier<NetworkEvent.Context> contextSupplier) {
-            contextSupplier.get().enqueueWork(() -> {
-                ServerPlayer sender = contextSupplier.get().getSender();
-
-                //hard no go
-                if (!PermissionData.getCap(sender).canEnterCombatMode()) {
-                    return;
-                }
-                RenderUtils.openManualScreen(updateSkillPacket.off);
-            });
-            contextSupplier.get().setPacketHandled(true);
-        }
-
+    public static void handle(OpenManualScreenPacket packet, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (!PermissionData.getCap(context.player()).canEnterCombatMode()) {
+                return;
+            }
+            RenderUtils.openManualScreen(packet.off);
+        });
     }
 }

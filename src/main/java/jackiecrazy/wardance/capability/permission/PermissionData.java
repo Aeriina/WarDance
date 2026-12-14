@@ -1,48 +1,41 @@
 package jackiecrazy.wardance.capability.permission;
 
-import net.minecraft.core.Direction;
+import jackiecrazy.wardance.WarDance;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.CapabilityManager;
-import net.minecraftforge.common.capabilities.CapabilityToken;
-import net.minecraftforge.common.capabilities.ICapabilitySerializable;
-import net.minecraftforge.common.util.LazyOptional;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.attachment.IAttachmentHolder;
+import net.neoforged.neoforge.attachment.IAttachmentSerializer;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
-import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-public class PermissionData implements ICapabilitySerializable<CompoundTag> {
-    public static Capability<IPermission> CAP = CapabilityManager.get(new CapabilityToken<>() {
-    });
-    private static IPermission OHNO = new AmoPermissions();
-    protected final IPermission instance;
-    public PermissionData() {
-        instance = new AmoPermissions();
-    }
-    public PermissionData(Player sp) {
-        instance = new AmoPermissions(sp);
-    }
+public class PermissionData {
+    private static final IPermission OHNO = new AmoPermissions();
+
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<IPermission>> ATTACHMENT =
+            WarDance.ATTACHMENTS.register("permissions", () ->
+                    AttachmentType.<IPermission>builder(holder ->
+                                    holder instanceof Player p ? new AmoPermissions(p) : new AmoPermissions())
+                            .serialize(new IAttachmentSerializer<CompoundTag, IPermission>() {
+                                @Override
+                                public IPermission read(IAttachmentHolder holder, CompoundTag tag, HolderLookup.Provider provider) {
+                                    IPermission cap = holder instanceof Player p ? new AmoPermissions(p) : new AmoPermissions();
+                                    cap.read(tag);
+                                    return cap;
+                                }
+
+                                @Override
+                                public @Nullable CompoundTag write(IPermission attachment, HolderLookup.Provider provider) {
+                                    return attachment.write();
+                                }
+                            })
+                            .build());
 
     public static IPermission getCap(LivingEntity le) {
         if (le == null) return OHNO;
-        return le.getCapability(CAP).orElse(OHNO);//.orElseThrow(() -> new IllegalArgumentException("attempted to find a nonexistent capability"));
-    }
-
-    @Nonnull
-    @Override
-    public <T> LazyOptional<T> getCapability(@Nonnull Capability<T> cap, @Nullable Direction side) {
-        return CAP.orEmpty(cap, LazyOptional.of(() -> instance));
-    }
-
-    @Override
-    public CompoundTag serializeNBT() {
-        return instance.write();
-    }
-
-    @Override
-    public void deserializeNBT(CompoundTag nbt) {
-        instance.read(nbt);
+        return le.getData(ATTACHMENT);
     }
 }

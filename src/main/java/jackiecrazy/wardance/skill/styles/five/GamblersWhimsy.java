@@ -10,8 +10,8 @@ import jackiecrazy.wardance.skill.styles.SkillStyle;
 import jackiecrazy.wardance.utils.SkillUtils;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
@@ -46,7 +46,7 @@ public class GamblersWhimsy extends SkillStyle {
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, @Nullable LivingEntity target) {
-        if (procPoint instanceof SkillCastEvent sre && sre.getPhase() == EventPriority.LOWEST) {
+        if (procPoint instanceof SkillCastEvent sre && Skill.getPhase(sre) == EventPriority.LOWEST) {
 
             reroll(caster, stats);
             sre.setEffectiveness(WarDance.rand.nextFloat() * (caster.getAttributeValue(Attributes.LUCK) + sre.getEffectiveness() - (sre.getTarget() == null ? 0 : sre.getTarget().getAttributeValue(Attributes.LUCK))));

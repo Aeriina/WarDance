@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.event;
+import net.neoforged.bus.api.ICancellableEvent;
 
 import jackiecrazy.wardance.config.weapon.WeaponStats;
 import jackiecrazy.wardance.config.weapon.interactions.SweepAttack;
@@ -8,13 +9,11 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.eventbus.api.Cancelable;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
 
 import java.awt.*;
 
-@Cancelable
-public class BasicSweepEvent extends LivingEvent {
+public class BasicSweepEvent extends LivingEvent implements ICancellableEvent {
     private final double oangle;
     private final double oscale;
     private final double olevel;
@@ -30,7 +29,7 @@ public class BasicSweepEvent extends LivingEvent {
         oscale = b = scale;
         this.hand = hand;
         this.stack = stack;
-        olevel = level = EnchantmentHelper.getEnchantmentLevel(Enchantments.SWEEPING_EDGE, this.getEntity());
+        olevel = level = EnchantmentHelper.getEnchantmentLevel(this.getEntity().level().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(Enchantments.SWEEPING_EDGE), this.getEntity());
         t = type;
         state = CombatUtils.getAttackState(entity);
     }

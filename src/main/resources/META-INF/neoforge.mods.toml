@@ -1,0 +1,56 @@
+modLoader = "javafml"
+loaderVersion = "${loader_version_range}"
+license = "Creative Commons Public License"
+issueTrackerURL = "https://github.com/Jackiecrazy/WarDance/issues"
+
+[[mods]]
+modId = "${mod_id}"
+version = "${mod_version}"
+displayName = "${mod_name}"
+logoFile = "pwd.png"
+credits = "Swirtz, Shadow, Darkhax, everyone on the discord server!"
+authors = "Jackiecrazy, DarkMega, amoooooooooooo, Raiguri"
+description = '''
+A mod about in-combat resources. Dodge, parry, stun, and dual-wield your way to victory.
+'''
+
+[[mixins]]
+config = "wardance.mixins.json"
+
+[[accessTransformers]]
+file = "META-INF/accesstransformer.cfg"
+
+[[dependencies.${mod_id}]]
+modId = "neoforge"
+type = "required"
+versionRange = "${neo_version_range}"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "minecraft"
+type = "required"
+versionRange = "${minecraft_version_range}"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "footwork"
+type = "required"
+versionRange = "[${footwork_version},)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "attributizer"
+type = "required"
+versionRange = "[${attributizer_version},)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "cloakanddagger"
+type = "optional"
+ordering = "AFTER"
+versionRange = "[0.0,)"
+side = "BOTH"

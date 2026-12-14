@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.skill.styles.two;
+import jackiecrazy.wardance.skill.Skill;
 
 import jackiecrazy.footwork.api.CombatDamageSource;
 import jackiecrazy.footwork.api.FootworkDamageArchetype;
@@ -18,19 +19,18 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraftforge.common.ForgeMod;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 
-@Mod.EventBusSubscriber(modid = WarDance.MODID)
 public class FlameDance extends WarCry {
     private static final UUID attackSpeed = UUID.fromString("338a5b6f-46c2-44b6-921f-f15c5e59cd48");
-    private static final AttributeModifier knockback = new AttributeModifier(attackSpeed, "flame dance debuff", -0.4, AttributeModifier.Operation.MULTIPLY_BASE);
+    private static final AttributeModifier knockback = new AttributeModifier(SkillUtils.uuidToId(attackSpeed), -0.4, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
     public static final int MAX_FLAME_STACKS = 100;
 
     @Override
@@ -48,7 +48,7 @@ public class FlameDance extends WarCry {
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
         if (caster == target) return;
-        if (procPoint instanceof LivingHurtEvent lae && notRecursive(lae.getSource()) && procPoint.getPhase() == EventPriority.HIGHEST && lae.getEntity() == target) {
+        if (procPoint instanceof LivingDamageEvent.Pre lae && notRecursive(lae.getSource()) && Skill.getPhase(procPoint) == EventPriority.HIGHEST && lae.getEntity() == target) {
             if (hasMark(target) && getExistingMark(target).getArbitraryFloat() > 50 && !CombatData.getCap(target).alreadyProc("flameDance_mark")) {
                 target.hurtTime = target.hurtDuration = target.invulnerableTime = 0;
                 target.hurt(new CombatDamageSource(caster, null, null).setDamageDealer(null).setAttackingHand(null).setIsFire().flagBreach(false).setIndirect(true).setArmorReductionPercentage(1).setKnockbackPercentage(0).setSkillUsed(this).setProcSkillEffects(true), getExistingMark(target).getArbitraryFloat() * SkillUtils.getSkillEffectiveness(caster) / MAX_FLAME_STACKS);
@@ -61,7 +61,7 @@ public class FlameDance extends WarCry {
             }
             mark(caster, target, 1.70f, 0);
         }
-        if (procPoint instanceof SkillCastEvent sce && procPoint.getPhase() == EventPriority.HIGHEST && !CombatData.getCap(caster).alreadyProc("flameDance") && sce.getEntity() == caster) {
+        if (procPoint instanceof SkillCastEvent sce && Skill.getPhase(procPoint) == EventPriority.HIGHEST && !CombatData.getCap(caster).alreadyProc("flameDance") && sce.getEntity() == caster) {
             heatWave(caster, 8);
             CombatData.getCap(caster).tickProc("flameDance");
         }
@@ -90,7 +90,7 @@ public class FlameDance extends WarCry {
 
     private void heatWave(LivingEntity caster, float amount) {
         if (!StylishData.getCap(caster).isCombatMode())return;
-        final double reach = caster.getAttributeValue(ForgeMod.ENTITY_REACH.get());
+        final double reach = caster.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE);
         for (LivingEntity e : caster.level().getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(reach * 2))) {
             if (GeneralUtils.getDistSqCompensated(caster, e) < reach * reach && TargetingUtils.isHostile(e, caster)) {
                 mark(caster, e, 1.5f, amount);
@@ -114,12 +114,12 @@ public class FlameDance extends WarCry {
         float orig = sd.getArbitraryFloat();
         if (existing != null)
             sd.addArbitraryFloat(existing.getArbitraryFloat());
-        SkillUtils.modifyAttribute(target, Attributes.ARMOR, attackSpeed, -sd.getArbitraryFloat() / 100d, AttributeModifier.Operation.MULTIPLY_TOTAL);
+        SkillUtils.modifyAttribute(target, Attributes.ARMOR, attackSpeed, -sd.getArbitraryFloat() / 100d, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         if (sd.getArbitraryFloat() > MAX_FLAME_STACKS/2) {
             target.removeEffect(MobEffects.FIRE_RESISTANCE);
         }//else ((IFlameDance)target).warDance$stripFireResist(false);
         if (orig > 3 || (sd.getArbitraryFloat() > MAX_FLAME_STACKS && target.getRemainingFireTicks() < 10)) {
-            target.setSecondsOnFire(2 + (int) (sd.getArbitraryFloat() / 25));
+            target.igniteForSeconds(2 + (int) (sd.getArbitraryFloat() / 25));
         }
         if (sd.getArbitraryFloat() > MAX_FLAME_STACKS && orig > 0 && !CombatData.getCap(target).alreadyProc("flameDance_mark")) {
             target.hurtTime = target.hurtDuration = target.invulnerableTime = 0;

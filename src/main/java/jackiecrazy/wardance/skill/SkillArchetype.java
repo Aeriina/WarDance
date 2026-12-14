@@ -21,6 +21,6 @@ public class SkillArchetype {
     }
 
     public ResourceLocation icon() {
-        return new ResourceLocation("wardance:textures/skill/" + archetype + ".png");
+        return ResourceLocation.parse("wardance:textures/skill/" + archetype + ".png");
     }
 }

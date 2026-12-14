@@ -1,12 +1,13 @@
 package jackiecrazy.wardance.skill.judgment;
+import jackiecrazy.wardance.skill.Skill;
 
 import jackiecrazy.footwork.api.CombatDamageSource;
 import jackiecrazy.footwork.api.FootworkDamageArchetype;
 import jackiecrazy.wardance.event.SkillCastEvent;
 import jackiecrazy.wardance.skill.SkillData;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 import javax.annotation.Nullable;
 
@@ -14,7 +15,7 @@ public class ComboBreaker extends Judgment {
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
-        if (procPoint instanceof SkillCastEvent && hasMark(target) && target == ((SkillCastEvent) procPoint).getTarget() && procPoint.getPhase() == EventPriority.HIGHEST) {
+        if (procPoint instanceof SkillCastEvent && hasMark(target) && target == ((SkillCastEvent) procPoint).getTarget() && Skill.getPhase(procPoint) == EventPriority.HIGHEST) {
             mark(caster, target, 5, 1);
         }
         else super.onProc(caster, procPoint, state, stats, target);

@@ -10,10 +10,10 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.event.entity.living.LootingLevelEvent;
-import net.minecraftforge.event.entity.player.CriticalHitEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.event.enchanting.EnchantedEntityLootEvent;
+import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 import javax.annotation.Nonnull;
 import java.util.HashSet;
@@ -34,7 +34,7 @@ public class HeavyBlow extends Skill {
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
-        if (procPoint instanceof CriticalHitEvent crit && !CombatData.getCap(caster).alreadyProc("oncePerAttack") && caster != target && procPoint.getPhase() == EventPriority.LOWEST) {
+        if (procPoint instanceof CriticalHitEvent crit && !CombatData.getCap(caster).alreadyProc("oncePerAttack") && caster != target && Skill.getPhase(procPoint) == EventPriority.LOWEST) {
             if (isCrit(crit) && (state==STATE.ACTIVE||(state == STATE.INACTIVE && cast(caster, target, 1)))) {
                 onCrit(crit, stats, caster, target);
             } else if (state == STATE.COOLING) {
@@ -58,15 +58,15 @@ public class HeavyBlow extends Skill {
 
     protected void onCrit(CriticalHitEvent proc, SkillData stats, LivingEntity caster, LivingEntity target) {
         if (this == WarSkills.VITAL_STRIKE.get())
-            proc.setDamageModifier(proc.getDamageModifier() +0.7f * stats.getEffectiveness());
+            proc.setDamageMultiplier(proc.getDamageMultiplier() +0.7f * stats.getEffectiveness());
     }
 
     public static class Leverage extends HeavyBlow {
 
         @Override
         protected void onCrit(CriticalHitEvent proc, SkillData stats, LivingEntity caster, LivingEntity target) {
-            proc.setDamageModifier(1 + (float) Math.min(2, Math.sqrt(GeneralUtils.getDistSqCompensated(caster, target)) / 4f) * SkillUtils.getSkillEffectiveness(caster));
-            if(proc.getDamageModifier()>=2)completeChallenge(caster);
+            proc.setDamageMultiplier(1 + (float) Math.min(2, Math.sqrt(GeneralUtils.getDistSqCompensated(caster, target)) / 4f) * SkillUtils.getSkillEffectiveness(caster));
+            if(proc.getDamageMultiplier()>=2)completeChallenge(caster);
 //            Vector3d extra = caster.position().vectorTo(target.position()).scale(-1);
 //            if (extra.lengthSqr() > 1) extra = extra.normalize();
 //            caster.setDeltaMovement(caster.getDeltaMovement().add(extra));
@@ -78,15 +78,15 @@ public class HeavyBlow extends Skill {
 
         @Override
         public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
-            if(procPoint instanceof LootingLevelEvent le&&state==STATE.ACTIVE)
-                le.setLootingLevel(le.getLootingLevel()+3);
+            if(procPoint instanceof EnchantedEntityLootEvent le&&state==STATE.ACTIVE)
+                le.setEnchantmentLevel(le.getEnchantmentLevel()+3);
         }
 
         @Override
         protected void onCrit(CriticalHitEvent proc, SkillData stats, LivingEntity caster, LivingEntity target) {
             MobEffectInstance inst=null;
             for (MobEffectInstance mei : target.getActiveEffects().stream().toList()) {
-                if (mei.getEffect().getCategory() == MobEffectCategory.BENEFICIAL){
+                if (mei.getEffect().value().getCategory() == MobEffectCategory.BENEFICIAL){
                     inst=mei;
                     break;
                 }

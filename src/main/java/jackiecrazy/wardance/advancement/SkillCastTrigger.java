@@ -1,28 +1,25 @@
 package jackiecrazy.wardance.advancement;
 
-import com.google.gson.JsonObject;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import jackiecrazy.wardance.WarDance;
 import jackiecrazy.wardance.skill.SkillData;
-import net.minecraft.advancements.critereon.*;
+import net.minecraft.advancements.critereon.ContextAwarePredicate;
+import net.minecraft.advancements.critereon.EntityPredicate;
+import net.minecraft.advancements.critereon.SimpleCriterionTrigger;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.storage.loot.LootContext;
 
-import javax.annotation.Nonnull;
+import java.util.Optional;
 
 public class SkillCastTrigger extends SimpleCriterionTrigger<SkillCastTrigger.TriggerInstance> {
-    static final ResourceLocation ID = new ResourceLocation(WarDance.MODID, "cast_skill");
+    static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "cast_skill");
 
-    public ResourceLocation getId() {
-        return ID;
-    }
-
-    @Nonnull
-    public TriggerInstance createInstance(JsonObject obj, @Nonnull ContextAwarePredicate entity, DeserializationContext ctx) {
-        SkillPredicate skill = SkillPredicate.fromJson(obj.get("skilldata"));
-        ContextAwarePredicate target = EntityPredicate.fromJson(obj, "target", ctx);
-        return new TriggerInstance(entity, target, skill);
+    @Override
+    public Codec<TriggerInstance> codec() {
+        return TriggerInstance.CODEC;
     }
 
     public void trigger(ServerPlayer player, Entity target, SkillData sd) {
@@ -34,32 +31,22 @@ public class SkillCastTrigger extends SimpleCriterionTrigger<SkillCastTrigger.Tr
         this.trigger(player, (pred) -> pred.matches(caster, finalTarg, sd));
     }
 
-    public static class TriggerInstance extends AbstractCriterionTriggerInstance {
-        private final SkillPredicate data;
-        private final ContextAwarePredicate caster, target;
+    public record TriggerInstance(Optional<ContextAwarePredicate> player, Optional<ContextAwarePredicate> target, SkillPredicate data)
+            implements SimpleCriterionTrigger.SimpleInstance {
 
-        public TriggerInstance(ContextAwarePredicate caster, ContextAwarePredicate target, SkillPredicate skilldata) {
-            super(SkillCastTrigger.ID, caster);
-            this.target = target;
-            this.caster = caster;
-            data = skilldata;
-        }
+        public static final Codec<TriggerInstance> CODEC = RecordCodecBuilder.create(inst -> inst.group(
+                EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player").forGetter(TriggerInstance::player),
+                EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("target").forGetter(TriggerInstance::target),
+                SkillPredicate.CODEC.optionalFieldOf("skilldata", SkillPredicate.ANY).forGetter(TriggerInstance::data)
+        ).apply(inst, TriggerInstance::new));
 
         public boolean matches(LootContext caster, LootContext target, SkillData dt) {
             if (!this.data.matches(dt)) {
                 return false;
-            } else {
-                return this.caster.matches(caster) && this.target.matches(target);
             }
-        }
-
-        @Nonnull
-        public JsonObject serializeToJson(@Nonnull SerializationContext obj) {
-            JsonObject jsonobject = super.serializeToJson(obj);
-            jsonobject.add("damage", this.target.toJson(obj));
-            jsonobject.add("entity", this.caster.toJson(obj));
-            jsonobject.add("skill", data.serializeToJson());
-            return jsonobject;
+            boolean casterOk = this.player.isEmpty() || this.player.get().matches(caster);
+            boolean targetOk = this.target.isEmpty() || this.target.get().matches(target);
+            return casterOk && targetOk;
         }
     }
 }

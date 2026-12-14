@@ -35,12 +35,13 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 import org.joml.Vector3f;
 
 import javax.annotation.Nonnull;
@@ -50,7 +51,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
 
-@Mod.EventBusSubscriber(modid = WarDance.MODID)
+@EventBusSubscriber(modid = WarDance.MODID)
 public class Feint extends Skill {
     public static final Vec3 ONE = new Vec3(0F, 0F, 0.6F);
     public static final List<MotionFrame> TWIRL = List.of(
@@ -74,7 +75,7 @@ public class Feint extends Skill {
     private final HashSet<String> tag = makeTag(SkillTags.physical, SkillTags.offensive, "noDamage");
 
     @SubscribeEvent()
-    public static void hurt(LivingAttackEvent e) {
+    public static void hurt(LivingIncomingDamageEvent e) {
         Entity seme = e.getSource().getEntity();
         LivingEntity uke = e.getEntity();
         //reduce mark "cooldown", trigger capricious strike
@@ -91,7 +92,7 @@ public class Feint extends Skill {
             if (a.getDuration() <= 0.1 && e.getSource() instanceof CombatDamageSource && ((CombatDamageSource) e.getSource()).canProcSkillEffects()) {
                 if (seme != null) {
                     ParticleUtils.playBonkParticle(uke.level(), seme.getEyePosition().add(seme.getLookAngle().scale(Math.sqrt(GeneralUtils.getDistSqCompensated(seme, uke)))), 1.5, 0, 12, WarColors.AZURE);
-                    seme.level().playSound(null, seme.getX(), seme.getY(), seme.getZ(), SoundEvents.NOTE_BLOCK_PLING.get(), SoundSource.PLAYERS, 0.5f + WarDance.rand.nextFloat() * 0.5f, 0.5f + WarDance.rand.nextFloat() * 0.5f);
+                    seme.level().playSound(null, seme.getX(), seme.getY(), seme.getZ(), SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 0.5f + WarDance.rand.nextFloat() * 0.5f, 0.5f + WarDance.rand.nextFloat() * 0.5f);
                 }
                 a.flagCondition(true);
                 a.addArbitraryFloat(-1);
@@ -102,11 +103,11 @@ public class Feint extends Skill {
     }
 
     @SubscribeEvent()
-    public static void spiritBomb(LivingHurtEvent e) {
+    public static void spiritBomb(LivingDamageEvent.Pre e) {
         LivingEntity uke = e.getEntity();
         Marks.getCap(uke).getActiveMark(WarSkills.SPIRIT_RESONANCE.get()).ifPresent((a) -> {
             if (a.isCondition() && e.getSource() instanceof CombatDamageSource && ((CombatDamageSource) e.getSource()).canProcSkillEffects()) {
-                e.setAmount(e.getAmount() + 2);
+                e.setNewDamage(e.getNewDamage() + 2);
             }
             a.flagCondition(false);
         });
@@ -150,7 +151,7 @@ public class Feint extends Skill {
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity t) {
-        if (procPoint instanceof PlayInteractionEvent.Pre se && procPoint.getPhase() == EventPriority.LOWEST && (state == STATE.HOLSTERED || state == STATE.ACTIVE)) {
+        if (procPoint instanceof PlayInteractionEvent.Pre se && Skill.getPhase(procPoint) == EventPriority.LOWEST && (state == STATE.HOLSTERED || state == STATE.ACTIVE)) {
             se.setCanceled(true);
             int dur = 40;
             final float percent = this == WarSkills.FOLLOWUP.get() ? 1 : (0.5f * stats.getEffectiveness());
@@ -169,7 +170,7 @@ public class Feint extends Skill {
             }
             markUsed(caster);
         }
-//        if (procPoint instanceof LivingAttackEvent e && procPoint.getPhase() == EventPriority.HIGHEST && state == STATE.HOLSTERED && DamageUtils.isMeleeAttack(e.getSource()) && e.getEntity() == target && cast(caster, target, -999)) {
+//        if (procPoint instanceof LivingIncomingDamageEvent e && Skill.getPhase(procPoint) == EventPriority.HIGHEST && state == STATE.HOLSTERED && DamageUtils.isMeleeAttack(e.getSource()) && e.getEntity() == target && cast(caster, target, -999)) {
 //            int dur = 20;
 //            if (Marks.getCap(target).isMarked(this)) {
 //                SkillData a = Marks.getCap(target).getActiveMark(this).get();
@@ -186,7 +187,7 @@ public class Feint extends Skill {
 //            }
 //            markUsed(caster);
 //        }
-        if (procPoint instanceof LivingAttackEvent e && this == WarSkills.FOLLOWUP.get() && procPoint.getPhase() == EventPriority.LOWEST && DamageUtils.isMeleeAttack(e.getSource()) && e.getEntity() == t &&
+        if (procPoint instanceof LivingIncomingDamageEvent e && this == WarSkills.FOLLOWUP.get() && Skill.getPhase(procPoint) == EventPriority.LOWEST && DamageUtils.isMeleeAttack(e.getSource()) && e.getEntity() == t &&
                 CombatData.getCap(t).getHandBind(InteractionHand.MAIN_HAND) > 0 && CombatData.getCap(t).getHandBind(InteractionHand.OFF_HAND) > 0) {
             CombatUtils.setHandCooldown(caster, InteractionHand.MAIN_HAND, 0.5f * SkillUtils.getSkillEffectiveness(caster), true);
         }
@@ -276,9 +277,9 @@ public class Feint extends Skill {
                 sd.setDuration(10);
                 sd.addArbitraryFloat(existing.getArbitraryFloat());
                 if (caster == target) {
-                    SkillUtils.modifyAttribute(caster, Attributes.ARMOR, UPPER, sd.getArbitraryFloat() * 2, AttributeModifier.Operation.ADDITION);
+                    SkillUtils.modifyAttribute(caster, Attributes.ARMOR, UPPER, sd.getArbitraryFloat() * 2, AttributeModifier.Operation.ADD_VALUE);
                 } else {
-                    target.addEffect(new MobEffectInstance(FootworkEffects.CORROSION.get(), 200));
+                    target.addEffect(new MobEffectInstance(FootworkEffects.CORROSION, 200));
                 }
             }
             return super.onMarked(caster, target, sd, existing);
@@ -287,7 +288,7 @@ public class Feint extends Skill {
         @Override
         public void onMarkEnd(LivingEntity caster, LivingEntity target, SkillData sd) {
             if (caster == target && caster != null)
-                caster.getAttribute(Attributes.ARMOR).removeModifier(UPPER);
+                caster.getAttribute(Attributes.ARMOR).removeModifier(SkillUtils.uuidToId(UPPER));
             super.onMarkEnd(caster, target, sd);
         }
     }

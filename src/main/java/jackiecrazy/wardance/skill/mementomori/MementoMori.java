@@ -20,10 +20,10 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.living.LivingHealEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 import javax.annotation.Nonnull;
 import java.util.HashSet;
@@ -65,8 +65,8 @@ pound of flesh: active skill. Consumes all your spirit, and until your spirit re
         if (getClass() != MementoMori.class) return false;
         float health = 1 - (GeneralUtils.getActualHealth(caster) / caster.getMaxHealth());
         final float amount = health * SkillUtils.getSkillEffectiveness(caster);
-        SkillUtils.modifyAttribute(caster, Attributes.ATTACK_DAMAGE, MULT, amount, AttributeModifier.Operation.MULTIPLY_TOTAL);
-        SkillUtils.modifyAttribute(caster, WarAttributes.ADRE_BON.get(), MULT, amount*2, AttributeModifier.Operation.MULTIPLY_TOTAL);
+        SkillUtils.modifyAttribute(caster, Attributes.ATTACK_DAMAGE, MULT, amount, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        SkillUtils.modifyAttribute(caster, WarAttributes.ADRE_BON, MULT, amount*2, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         float afore = d.getArbitraryFloat();
         d.setArbitraryFloat(amount);
         return afore != d.getArbitraryFloat();
@@ -74,9 +74,9 @@ pound of flesh: active skill. Consumes all your spirit, and until your spirit re
 
     @Override
     public void onUnequip(LivingEntity caster, SkillData stats) {
-        caster.getAttribute(Attributes.ATTACK_DAMAGE).removeModifier(MULT);
-        caster.getAttribute(Attributes.ARMOR).removeModifier(MULT);
-        caster.getAttribute(WarAttributes.ADRE_BON.get()).removeModifier(MULT);
+        caster.getAttribute(Attributes.ATTACK_DAMAGE).removeModifier(SkillUtils.uuidToId(MULT));
+        caster.getAttribute(Attributes.ARMOR).removeModifier(SkillUtils.uuidToId(MULT));
+        caster.getAttribute(WarAttributes.ADRE_BON).removeModifier(SkillUtils.uuidToId(MULT));
     }
 
     @Override
@@ -101,7 +101,7 @@ pound of flesh: active skill. Consumes all your spirit, and until your spirit re
             float lostHealth = caster.getMaxHealth()-GeneralUtils.getActualHealth(caster);
             lostHealth /= caster.getMaxHealth();
             final float armor = lostHealth * SkillUtils.getSkillEffectiveness(caster) * 20;
-            SkillUtils.modifyAttribute(caster, Attributes.ARMOR, MULT, armor, AttributeModifier.Operation.ADDITION);
+            SkillUtils.modifyAttribute(caster, Attributes.ARMOR, MULT, armor, AttributeModifier.Operation.ADD_VALUE);
             float afore = d.getArbitraryFloat();
             d.setArbitraryFloat(armor);
             return afore != d.getArbitraryFloat();
@@ -165,7 +165,7 @@ pound of flesh: active skill. Consumes all your spirit, and until your spirit re
 
         @Override
         public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
-//            if (procPoint instanceof final LivingHealEvent lhe && procPoint.getPhase() == EventPriority.HIGHEST && lhe.getEntity() == caster) {
+//            if (procPoint instanceof final LivingHealEvent lhe && Skill.getPhase(procPoint) == EventPriority.HIGHEST && lhe.getEntity() == caster) {
 //                lhe.setAmount(Math.min(lhe.getAmount(), caster.getMaxHealth() - caster.getHealth()));
 //                float stat = stats.getArbitraryFloat();
 //                stat += lhe.getAmount();
@@ -181,12 +181,12 @@ pound of flesh: active skill. Consumes all your spirit, and until your spirit re
 
         @Override
         public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
-            if (procPoint instanceof LivingHealEvent ee && procPoint.getPhase() == EventPriority.LOWEST) {
+            if (procPoint instanceof LivingHealEvent ee && Skill.getPhase(procPoint) == EventPriority.LOWEST) {
                 ee.setAmount(Math.min(ee.getAmount(), caster.getMaxHealth() - caster.getHealth()));
                 for (LivingEntity e : caster.level().getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(6))) {
-                    if (TargetingUtils.isHostile(e, caster) && !target.hasEffect(FootworkEffects.VULNERABLE.get())) {
+                    if (TargetingUtils.isHostile(e, caster) && !target.hasEffect(FootworkEffects.VULNERABLE)) {
                         ee.setCanceled(true);
-                        e.addEffect(EffectUtils.stackPot(e, new MobEffectInstance(FootworkEffects.VULNERABLE.get(), (int) (5 * ee.getAmount() * SkillUtils.getSkillEffectiveness(caster)), 0), EffectUtils.StackingMethod.MAX_DURATION));
+                        e.addEffect(EffectUtils.stackPot(e, new MobEffectInstance(FootworkEffects.VULNERABLE, (int) (5 * ee.getAmount() * SkillUtils.getSkillEffectiveness(caster)), 0), EffectUtils.StackingMethod.MAX_DURATION));
                         //e.hurt(new CombatDamageSource("lightningBolt", caster).setDamageTyping(FootworkDamageArchetype.MAGICAL).setProcSkillEffects(true).setKnockbackPercentage(0).setAttackingHand(null).setSkillUsed(this).setMagic(), ee.getAmount() * SkillUtils.getSkillEffectiveness(caster));
                         return;
                     }

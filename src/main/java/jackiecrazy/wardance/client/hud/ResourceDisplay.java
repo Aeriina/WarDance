@@ -29,23 +29,23 @@ import net.minecraft.util.Tuple;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.client.gui.overlay.ForgeGui;
-import net.minecraftforge.client.gui.overlay.IGuiOverlay;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.gui.LayeredDraw;
 
 import java.awt.*;
 import java.util.concurrent.TimeUnit;
 
-public class ResourceDisplay implements IGuiOverlay {
+public class ResourceDisplay implements LayeredDraw.Layer {
 
     private static final Cache<LivingEntity, Tuple<StealthUtils.Awareness, Double>> cache = CacheBuilder.newBuilder().weakKeys().expireAfterWrite(1, TimeUnit.SECONDS).build();
-    private static final ResourceLocation amo = new ResourceLocation(WarDance.MODID, "textures/hud/amo.png");
-    private static final ResourceLocation darkmega = new ResourceLocation(WarDance.MODID, "textures/hud/dark.png");
-    private static final ResourceLocation newdark = new ResourceLocation(WarDance.MODID, "textures/hud/mega.png");
-    private static final ResourceLocation raihud = new ResourceLocation(WarDance.MODID, "textures/hud/thanksrai.png");
-    private static final ResourceLocation stealth = new ResourceLocation(WarDance.MODID, "textures/hud/stealth.png");
-    private static final ResourceLocation might = new ResourceLocation(WarDance.MODID, "textures/hud/bars.png");
-    private static final ResourceLocation aerial = new ResourceLocation(WarDance.MODID, "textures/hud/aerial_mode.png");
-    private static final ResourceLocation aerialF = new ResourceLocation(WarDance.MODID, "textures/hud/aerial_mode_fill.png");
+    private static final ResourceLocation amo = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "textures/hud/amo.png");
+    private static final ResourceLocation darkmega = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "textures/hud/dark.png");
+    private static final ResourceLocation newdark = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "textures/hud/mega.png");
+    private static final ResourceLocation raihud = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "textures/hud/thanksrai.png");
+    private static final ResourceLocation stealth = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "textures/hud/stealth.png");
+    private static final ResourceLocation might = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "textures/hud/bars.png");
+    private static final ResourceLocation aerial = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "textures/hud/aerial_mode.png");
+    private static final ResourceLocation aerialF = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "textures/hud/aerial_mode_fill.png");
     static float currentComboLevel = 0;
     private static final int STALE = Color.GRAY.getRGB();
     private static float currentAdrenaline = 0;
@@ -239,7 +239,10 @@ public class ResourceDisplay implements IGuiOverlay {
     }
 
     @Override
-    public void render(ForgeGui gui, GuiGraphics graphics, float partialTick, int width, int height) {
+    public void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
+        float partialTick = deltaTracker.getGameTimeDeltaPartialTick(true);
+        int width = graphics.guiWidth();
+        int height = graphics.guiHeight();
         final Minecraft mc = Minecraft.getInstance();
         if (mc.getCameraEntity() instanceof Player) {
             LocalPlayer player = mc.player;
@@ -364,12 +367,12 @@ public class ResourceDisplay implements IGuiOverlay {
                 {
                     if (ClientConfig.CONFIG.spiritNumber.enabled) {
                         pair = DisplayConfigUtils.translateCoords(ClientConfig.CONFIG.spiritNumber, width, height);
-                        graphics.drawString(gui.getFont(), display, pair.getFirst() - mc.font.width(display) / 2, pair.getSecond() - 2, ClientConfig.spiritColor);
+                        graphics.drawString(mc.font, display, pair.getFirst() - mc.font.width(display) / 2, pair.getSecond() - 2, ClientConfig.spiritColor);
                     }
                     if (ClientConfig.CONFIG.adrenalineNumber.enabled) {
                         pair = DisplayConfigUtils.translateCoords(ClientConfig.CONFIG.adrenalineNumber, width, height);
                         display = RenderUtils.formatter.format(currentAdrenaline) + "/" + RenderUtils.formatter.format(1);
-                        graphics.drawString(gui.getFont(), display, pair.getFirst() - mc.font.width(display) / 2, pair.getSecond() - 2, ClientConfig.adrenalineColor);
+                        graphics.drawString(mc.font, display, pair.getFirst() - mc.font.width(display) / 2, pair.getSecond() - 2, ClientConfig.adrenalineColor);
                     }
                     stack.popPose();
                 }
@@ -405,7 +408,7 @@ public class ResourceDisplay implements IGuiOverlay {
                     display = RenderUtils.formatter.format(style.getCombo()) + "X";
                     x=pair.getFirst() - mc.font.width(display) / 2;
                     y=pair.getSecond() + 32;
-                    graphics.drawString(gui.getFont(), display, x, y, ClientConfig.adrenalineColor);
+                    graphics.drawString(mc.font, display, x, y, ClientConfig.adrenalineColor);
                     String action="";
                     int streak = 1;
                     x=pair.getFirst()+16;
@@ -417,27 +420,27 @@ public class ResourceDisplay implements IGuiOverlay {
                         }
                         if(!action.equals(s)) {
                             int color = ClientConfig.adrenalineColor;
-                            y += gui.getFont().lineHeight;
+                            y += mc.font.lineHeight;
                             String toPrint = Component.translatable(action.split(" ")[0]).getString();
                             int atX=x-mc.font.width(toPrint);
                             if(streak>1){
                                 toPrint+=" x"+streak;
                             }
                             if(style.getFreshness(action)<=0)color=STALE;
-                            graphics.drawString(gui.getFont(), toPrint, atX, y, color);
+                            graphics.drawString(mc.font, toPrint, atX, y, color);
                             action=s;
                             streak=1;
                         }else streak++;
                     }
                     int color = ClientConfig.adrenalineColor;
-                    y += gui.getFont().lineHeight;
+                    y += mc.font.lineHeight;
                     String toPrint = Component.translatable(action.split(" ")[0]).getString();
                     int atX=x-mc.font.width(toPrint);
                     if(streak>1){
                         toPrint+=" x"+streak;
                     }
                     if(style.getFreshness(action)<=0)color=STALE;
-                    graphics.drawString(gui.getFont(), toPrint, atX, y, color);
+                    graphics.drawString(mc.font, toPrint, atX, y, color);
 
                 }
 

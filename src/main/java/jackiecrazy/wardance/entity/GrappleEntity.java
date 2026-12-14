@@ -3,7 +3,6 @@ package jackiecrazy.wardance.entity;
 import jackiecrazy.footwork.capability.resources.CombatData;
 import jackiecrazy.footwork.entity.flyingweapon.FlyingItemEntity;
 import jackiecrazy.footwork.entity.flyingweapon.FlyingWeaponEffect;
-import jackiecrazy.footwork.entity.flyingweapon.FlyingWeaponState;
 import jackiecrazy.footwork.move.motionframe.render.RenderItemGroup;
 import jackiecrazy.footwork.move.motionframe.render.RenderNode;
 import jackiecrazy.footwork.utils.GeneralUtils;
@@ -38,7 +37,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
 
@@ -190,8 +189,8 @@ public class GrappleEntity extends FlyingItemEntity {
     }
 
     @Override
-    public FlyingWeaponState getState() {
-        return getMotionTarget() != getOwner() ? FlyingWeaponState.THROW_TRACK : FlyingWeaponState.THROW_NATURAL;
+    public FlyingItemEntity.STATE getState() {
+        return getMotionTarget() != getOwner() ? FlyingItemEntity.STATE.THROW_TRACK : FlyingItemEntity.STATE.THROW_NATURAL;
     }
 
     @Override
@@ -200,10 +199,10 @@ public class GrappleEntity extends FlyingItemEntity {
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(TETHER_LENGTH, 0f);
-        this.entityData.define(RETRACT, GrappleAction.NONE);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(TETHER_LENGTH, 0f);
+        builder.define(RETRACT, GrappleAction.NONE);
     }
 
     /**
@@ -279,7 +278,7 @@ public class GrappleEntity extends FlyingItemEntity {
                 if (hookedEntity instanceof ThrownWeaponEntity fwe) {
 
                     if (yank) {
-                        fwe.setState(FlyingWeaponState.THROW_NATURAL);
+                        fwe.setState(FlyingItemEntity.STATE.THROW_NATURAL);
                         hookEntityOffset = 0;
                         setTetherLength(0);
                         retract(GrappleAction.YANK);
@@ -295,7 +294,7 @@ public class GrappleEntity extends FlyingItemEntity {
                             p.setDeltaMovement(new Vec3(0, 0.5, 0));
                         }
                         if (p instanceof ServerPlayer sp)
-                            CombatChannel.INSTANCE.send(PacketDistributor.PLAYER.with(() -> sp), new ResetAirJumpPacket());
+                            PacketDistributor.sendToPlayer(sp, new ResetAirJumpPacket());
                         p.hurtMarked = true;
                     }
                 }
@@ -328,7 +327,7 @@ public class GrappleEntity extends FlyingItemEntity {
         //AerialModeData.getCap(p).alterGravity(20, 0.3);
         AerialModeData.getCap(p).setAerialMode(true);
         if (p instanceof ServerPlayer sp)
-            CombatChannel.INSTANCE.send(PacketDistributor.PLAYER.with(() -> sp), new ResetAirJumpPacket());
+            PacketDistributor.sendToPlayer(sp, new ResetAirJumpPacket());
         p.hurtMarked = true;
     }
 
@@ -353,7 +352,7 @@ public class GrappleEntity extends FlyingItemEntity {
                     fwe.setOwner(p);
                     fwe.moveTo(pos.x, pos.y, pos.z);
                     fwe.setInteractionRange(1);
-                    fwe.setState(FlyingWeaponState.THROW_NATURAL);
+                    fwe.setState(FlyingItemEntity.STATE.THROW_NATURAL);
                     fwe.setIntangible(true);
                     level().addFreshEntity(fwe);
                     hookedHit = null;

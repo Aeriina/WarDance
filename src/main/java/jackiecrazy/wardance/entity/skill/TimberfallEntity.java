@@ -5,7 +5,6 @@ import jackiecrazy.footwork.api.FootworkDamageArchetype;
 import jackiecrazy.footwork.capability.resources.CombatData;
 import jackiecrazy.footwork.entity.flyingweapon.FlyingItemEntity;
 import jackiecrazy.footwork.entity.flyingweapon.FlyingWeaponEffect;
-import jackiecrazy.footwork.entity.flyingweapon.FlyingWeaponState;
 import jackiecrazy.footwork.move.motionframe.*;
 import jackiecrazy.footwork.move.motionframe.render.RenderItemGroup;
 import jackiecrazy.footwork.move.motionframe.render.RenderNode;
@@ -81,7 +80,7 @@ public class TimberfallEntity extends ThrownWeaponEntity {
     public TimberfallEntity(EntityType<? extends FlyingItemEntity> type,
                             Level level) {
         super(type, level);
-        setState(FlyingWeaponState.THROW_NATURAL);
+        setState(FlyingItemEntity.STATE.THROW_NATURAL);
         setEffect(FlyingWeaponEffect.WEAPON);
         setHeldItem(new ItemStack(Items.IRON_AXE));
         setCosmeticItem(GROWTH_STAGE[0]);
@@ -136,7 +135,7 @@ public class TimberfallEntity extends ThrownWeaponEntity {
     public void tick() {
         super.tick();
         if (level().isClientSide) return;
-        if (dormant && getState() == FlyingWeaponState.THROW_NATURAL) {
+        if (dormant && getState() == FlyingItemEntity.STATE.THROW_NATURAL) {
             grow();
             if (height > 2) {
                 boolean fallen = false;
@@ -146,12 +145,12 @@ public class TimberfallEntity extends ThrownWeaponEntity {
                             fallOn(target);
                         fallen = true;
                         CombatData.getCap(target).consumePosture(getOwner(), 12, 0.5f, false);
-                        target.hurt(new CombatDamageSource(getOwner()).setPostureDamage(0).setDamageTyping(FootworkDamageArchetype.PHYSICAL).setDamageDealer(null).flagBreach(false).setProcAttackEffects(true).setProcSkillEffects(true).setSkillUsed(skillUsed), (float) getOwner().getAttributeValue(WarAttributes.KICK_DAMAGE.get()));
+                        target.hurt(new CombatDamageSource(getOwner()).setPostureDamage(0).setDamageTyping(FootworkDamageArchetype.PHYSICAL).setDamageDealer(null).flagBreach(false).setProcAttackEffects(true).setProcSkillEffects(true).setSkillUsed(skillUsed), (float) getOwner().getAttributeValue(WarAttributes.KICK_DAMAGE));
                         target.setDeltaMovement(Vec3.ZERO);
                     }
                 }
             }
-        } else if (getState() == FlyingWeaponState.FOLLOW && isIdle()) {
+        } else if (getState() == FlyingItemEntity.STATE.FOLLOW && isIdle()) {
             remove(RemovalReason.UNLOADED_WITH_PLAYER);
         }
     }
@@ -169,7 +168,7 @@ public class TimberfallEntity extends ThrownWeaponEntity {
     }
 
     public boolean canBeCollidedWith() {
-        return super.canBeCollidedWith() || dormant || getState() == FlyingWeaponState.FOLLOW;
+        return super.canBeCollidedWith() || dormant || getState() == FlyingItemEntity.STATE.FOLLOW;
     }
 
     @Override
@@ -190,7 +189,7 @@ public class TimberfallEntity extends ThrownWeaponEntity {
 
     @Override
     public void push(Entity pusher) {
-        if (height < 2 || getState() == FlyingWeaponState.FOLLOW) return;
+        if (height < 2 || getState() == FlyingItemEntity.STATE.FOLLOW) return;
         //collapse
         super.push(pusher);
         fallOn(pusher);
@@ -212,11 +211,11 @@ public class TimberfallEntity extends ThrownWeaponEntity {
 //    }
 
     private void fallOn(Entity pusher) {
-        if (pusher == null || getState() == FlyingWeaponState.FOLLOW) return;
+        if (pusher == null || getState() == FlyingItemEntity.STATE.FOLLOW) return;
         lockPos(position());
         setUniversalOffset(new Vec3(0, 0, 0));//reset universal offset. Y-1 is naturally applied during render to center the weapon when thrown
         lockLook(pusher.position().subtract(position()).multiply(1, 0, 1));
-        setState(FlyingWeaponState.FOLLOW);
+        setState(FlyingItemEntity.STATE.FOLLOW);
         queuePath(FALL);
         setInteractionRange(height);
         //setIntangible(false);
@@ -232,7 +231,7 @@ public class TimberfallEntity extends ThrownWeaponEntity {
 
     @Override
     protected boolean onHitEntity(List<Entity> targets) {
-        if (getState() != FlyingWeaponState.FOLLOW||intangible()) return false;
+        if (getState() != FlyingItemEntity.STATE.FOLLOW||intangible()) return false;
         targets = targets.stream().distinct()
                 .filter(tg -> tg != this && tg != owner && !alreadyHit.contains(tg) &&
                         ((tg instanceof ThrownWeaponEntity twe && twe.isAttackable()) || (!TargetingUtils.isAlly(tg, owner) &&

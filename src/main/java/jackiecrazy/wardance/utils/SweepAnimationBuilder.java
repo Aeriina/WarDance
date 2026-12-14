@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.utils;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 
 import jackiecrazy.footwork.capability.resources.CombatData;
 import jackiecrazy.footwork.entity.flyingweapon.FlyingWeaponEffect;
@@ -10,7 +11,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.ForgeMod;
 import org.joml.Vector4d;
 
 import java.util.List;
@@ -62,7 +62,7 @@ public class SweepAnimationBuilder {
         final HitInfo preFinish = base.preFinishCopy().getHitInfo();
         final HitInfo finish = base.finisherCopy(CombatData.getCap(e).consumeSpirit(CombatData.getCap(e).getMaxSpirit())).getHitInfo();
         //final HitInfo finish = base.finisherCopy(true).getHitInfo();
-        final double range = e.getAttributeValue(ForgeMod.ENTITY_REACH.get());
+        final double range = e.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE);
         //FlyingWeaponData.getCap(e).getWeapon(hand).lock(e);
         switch (base.getType()) {
             case CONE -> {

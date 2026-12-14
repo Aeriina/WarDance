@@ -43,7 +43,7 @@ public class GrenadeEntity extends BaseballEntity {
             areaeffectcloud.setDuration((int) (140 * SkillUtils.getSkillEffectiveness(caster)));
             int counter = 0;
             for (MobEffectInstance mobeffectinstance : target.getActiveEffects()) {
-                if (!mobeffectinstance.getEffect().isBeneficial()) {
+                if (!mobeffectinstance.getEffect().value().isBeneficial()) {
                     areaeffectcloud.addEffect(new MobEffectInstance(mobeffectinstance));
                     counter++;
                 }

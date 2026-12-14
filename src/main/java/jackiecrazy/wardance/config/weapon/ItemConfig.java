@@ -1,9 +1,5 @@
 package jackiecrazy.wardance.config.weapon;
 
-import jackiecrazy.wardance.WarDance;
-import net.minecraftforge.fml.common.Mod;
-
-@Mod.EventBusSubscriber(modid = WarDance.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class ItemConfig {
     private static final String[] THANKS_DARKMEGA = {
             "example:sword, 3.5, 1.5, false, 1.25, 1.5",

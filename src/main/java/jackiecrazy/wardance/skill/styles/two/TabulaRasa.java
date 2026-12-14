@@ -13,20 +13,20 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import java.util.UUID;
 
 public class TabulaRasa extends SkillStyle {
-    private static final AttributeModifier reach = new AttributeModifier(UUID.fromString("abe24c38-73e3-4551-9df4-e06e117699c1"), "tabula rasa bonus", 0.5, AttributeModifier.Operation.MULTIPLY_BASE);
+    private static final AttributeModifier reach = new AttributeModifier(SkillUtils.uuidToId(UUID.fromString("abe24c38-73e3-4551-9df4-e06e117699c1")), 0.5, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
     public TabulaRasa() {
         super(3);
     }
 
     @Override
     public void onEquip(LivingEntity caster) {
-        SkillUtils.addAttribute(caster, WarAttributes.SKILL_EFFECTIVENESS.get(), reach);
+        SkillUtils.addAttribute(caster, WarAttributes.SKILL_EFFECTIVENESS, reach);
         super.onEquip(caster);
     }
 
     @Override
     public void onUnequip(LivingEntity caster, SkillData stats) {
-        SkillUtils.removeAttribute(caster, WarAttributes.SKILL_EFFECTIVENESS.get(), reach);
+        SkillUtils.removeAttribute(caster, WarAttributes.SKILL_EFFECTIVENESS, reach);
         super.onUnequip(caster, stats);
     }
 }

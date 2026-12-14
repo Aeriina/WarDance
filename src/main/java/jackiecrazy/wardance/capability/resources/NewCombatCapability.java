@@ -41,10 +41,10 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.lang.ref.WeakReference;
 import java.util.HashMap;
@@ -56,8 +56,8 @@ public class NewCombatCapability implements ICombatCapability {
     public static final int RALLY_CD = 20;
     public static final int MAX_SPIRIT = 100;
     public static final int FINISHER_THRESHOLD = 95;
-    private static final AttributeModifier STOPMOVING = new AttributeModifier(WOUND, "expose penalty", -1, AttributeModifier.Operation.MULTIPLY_TOTAL);
-    private static final AttributeModifier NOKNOCKBACK = new AttributeModifier(WOUND, "stagger penalty", 10, AttributeModifier.Operation.ADDITION);
+    private static final AttributeModifier STOPMOVING = new AttributeModifier(SkillUtils.uuidToId(WOUND), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+    private static final AttributeModifier NOKNOCKBACK = new AttributeModifier(SkillUtils.uuidToId(WOUND), 10, AttributeModifier.Operation.ADD_VALUE);
     private final WeakReference<LivingEntity> dude;
     private ItemStack prev;
     private float spirit;
@@ -139,28 +139,28 @@ public class NewCombatCapability implements ICombatCapability {
     @Override
     public float doConsumeSpirit(float amount) {
         ConsumeSpiritEvent cse = new ConsumeSpiritEvent(dude.get(), amount);
-        MinecraftForge.EVENT_BUS.post(cse);
+        NeoForge.EVENT_BUS.post(cse);
         amount = cse.getAmount();
         dirty = true;
         final boolean lacking = spirit < amount;
         if (cse.isCanceled()) {
-            if (cse.getResult() != Event.Result.DENY)
+            if (cse.getResult() != TriState.FALSE)
                 return 0;
             else {
                 return 5;
             }
         }
         spiritCD = maxSpiritCD;
-        if (cse.getResult() == Event.Result.DEFAULT && lacking) return amount - spirit;
+        if (cse.getResult() == TriState.DEFAULT && lacking) return amount - spirit;
 
         final float finalized = spirit-amount;
 
         setSpirit(finalized);
-        addSpirit((float) (amount * dude.get().getAttributeValue(WarAttributes.SPIRIT_REFUND.get())));
+        addSpirit((float) (amount * dude.get().getAttributeValue(WarAttributes.SPIRIT_REFUND)));
         //denied, consume and return false
-        if (cse.getResult() == Event.Result.DENY) {
+        if (cse.getResult() == TriState.FALSE) {
             return 5;
-        } else if (cse.getResult() == Event.Result.ALLOW) {
+        } else if (cse.getResult() == TriState.TRUE) {
             //allowed, consume to limit and return true
             return 0;
         }
@@ -180,7 +180,7 @@ public class NewCombatCapability implements ICombatCapability {
     @Override
     public float addSpirit(float amount) {
         GainSpiritEvent cse = new GainSpiritEvent(dude.get(), amount);
-        MinecraftForge.EVENT_BUS.post(cse);
+        NeoForge.EVENT_BUS.post(cse);
         amount = cse.getQuantity();
         float ret = 0;
         spirit += amount;
@@ -222,7 +222,7 @@ public class NewCombatCapability implements ICombatCapability {
     @Override
     public float addPosture(float amount) {
         GainPostureEvent cse = new GainPostureEvent(dude.get(), amount);
-        MinecraftForge.EVENT_BUS.post(cse);
+        NeoForge.EVENT_BUS.post(cse);
         amount = cse.getQuantity();
         float overflow = Math.max(0, posture + amount - getMaxPosture());
         setPosture(posture + amount);
@@ -247,29 +247,29 @@ public class NewCombatCapability implements ICombatCapability {
         //resistance go brr
         if (elb.hasEffect(MobEffects.DAMAGE_RESISTANCE) && GeneralConfig.resistance)
             amount *= (1 - (elb.getEffect(MobEffects.DAMAGE_RESISTANCE).getAmplifier() + 1) * 0.2f);
-        if (elb.hasEffect(FootworkEffects.ENFEEBLE.get()))
-            amount *= (1 + (elb.getEffect(FootworkEffects.ENFEEBLE.get()).getAmplifier() + 1) * 0.2f);
-        if (elb.hasEffect(FootworkEffects.COUNTERSTRIKE.get())) {
-            int cycles = elb.getEffect(FootworkEffects.COUNTERSTRIKE.get()).getAmplifier() + 1;
-            final double val = assailant == null ? WarAttributes.COUNTERSTRIKE.get().getDefaultValue() : assailant.getAttributeValue(WarAttributes.COUNTERSTRIKE.get());
+        if (elb.hasEffect(FootworkEffects.ENFEEBLE))
+            amount *= (1 + (elb.getEffect(FootworkEffects.ENFEEBLE).getAmplifier() + 1) * 0.2f);
+        if (elb.hasEffect(FootworkEffects.COUNTERSTRIKE)) {
+            int cycles = elb.getEffect(FootworkEffects.COUNTERSTRIKE).getAmplifier() + 1;
+            final double val = assailant == null ? WarAttributes.COUNTERSTRIKE.get().getDefaultValue() : assailant.getAttributeValue(WarAttributes.COUNTERSTRIKE);
             while (cycles > 0) {
                 cycles--;
                 amount *= (float) val;
             }
         }
-        if (elb.hasEffect(FootworkEffects.UNSTEADY.get())) {
-            int cycles = elb.getEffect(FootworkEffects.UNSTEADY.get()).getAmplifier() + 1;
+        if (elb.hasEffect(FootworkEffects.UNSTEADY)) {
+            int cycles = elb.getEffect(FootworkEffects.UNSTEADY).getAmplifier() + 1;
             while (cycles > 0) {
                 cycles--;
                 amount *= (1.25f);
             }
-            elb.removeEffect(FootworkEffects.UNSTEADY.get());
+            elb.removeEffect(FootworkEffects.UNSTEADY);
         }
 
 
         //event for oodles of compat
         ConsumePostureEvent cpe = new ConsumePostureEvent(elb, assailant, amount);
-        MinecraftForge.EVENT_BUS.post(cpe);
+        NeoForge.EVENT_BUS.post(cpe);
 
         //cancel consumption if... canceled
         if (cpe.isCanceled()) return 0;
@@ -277,7 +277,7 @@ public class NewCombatCapability implements ICombatCapability {
 
         //players heal internal damage
         if (assailant instanceof Player p) {
-            CombatData.getCap(p).retconDamage((float) (amount * p.getAttributeValue(WarAttributes.RALLY_DMG.get()) / ReworkConstants.POSTURE_QI));
+            CombatData.getCap(p).retconDamage((float) (amount * p.getAttributeValue(WarAttributes.RALLY_DMG) / ReworkConstants.POSTURE_QI));
         }
         if (posture <= 0) {//TEST: 0 posture mobs enter a fast regen state
             hitZero = true;
@@ -292,8 +292,8 @@ public class NewCombatCapability implements ICombatCapability {
             //if already stunned, a second breaching hit knocks down
             final boolean knockdown = (posture <= 0 && player);//breachLevel == BreachLevel.KNOCKDOWN || isStunned() || alreadyProc("forceKnockDown") ||
             posture = 0;
-            StunEvent se = new StunEvent(elb, assailant, knockdown ? (int) (elb instanceof Player ? CombatConfig.knockdownDurationPlayer * elb.getAttributeValue(WarAttributes.KNOCK_TIME.get()) : CombatConfig.knockdownDuration) : CombatConfig.staggerDuration, knockdown);
-            MinecraftForge.EVENT_BUS.post(se);
+            StunEvent se = new StunEvent(elb, assailant, knockdown ? (int) (elb instanceof Player ? CombatConfig.knockdownDurationPlayer * elb.getAttributeValue(WarAttributes.KNOCK_TIME) : CombatConfig.knockdownDuration) : CombatConfig.staggerDuration, knockdown);
+            NeoForge.EVENT_BUS.post(se);
             if (se.isCanceled()) {
                 posture = prev;
                 return 0f;
@@ -319,10 +319,10 @@ public class NewCombatCapability implements ICombatCapability {
                     //stun sets the posture to max so you can deplete it again
                     posture = getMaxPosture();
                     stun(assailant, se.getLength());
-                    elb.removeEffect(FootworkEffects.COUNTERSTRIKE.get());
+                    elb.removeEffect(FootworkEffects.COUNTERSTRIKE);
                     if (assailant != null) {
                         StylishData.getCap(assailant).addCombo(0.15f, "wardance.combo.breach");
-//                        CombatData.getCap(assailant).addRally((float) (CombatData.getCap(assailant).getMaxPosture() * assailant.getAttributeValue(WarAttributes.BREACH_RALLY.get())));
+//                        CombatData.getCap(assailant).addRally((float) (CombatData.getCap(assailant).getMaxPosture() * assailant.getAttributeValue(WarAttributes.BREACH_RALLY)));
                     }
                 }
             }
@@ -364,7 +364,7 @@ public class NewCombatCapability implements ICombatCapability {
         //only players get special rally
         if (player) {
             rally = Mth.clamp(v, 0, getMaxPosture() - getPosture());
-            rally = (float) Math.min(rally, getMaxPosture() * dude.get().getAttributeValue(WarAttributes.MAX_RALLY.get()));
+            rally = (float) Math.min(rally, getMaxPosture() * dude.get().getAttributeValue(WarAttributes.MAX_RALLY));
             if (rally < 0) rally = 0;
         } else rally = v;
         dirty = true;
@@ -374,7 +374,7 @@ public class NewCombatCapability implements ICombatCapability {
     public void rally(float amount) {
         //if (alreadyProc("rally")) return;
 //        RallyPostureEvent rpe = new RallyPostureEvent(dude.get(), amount);
-//        MinecraftForge.EVENT_BUS.post(rpe);
+//        NeoForge.EVENT_BUS.post(rpe);
 //        if (rpe.isCanceled()) return;
         //amount = rpe.getQuantity();//Math.min(rpe.getQuantity(), rally);
 //        amount = Math.min(amount, rally);
@@ -392,7 +392,7 @@ public class NewCombatCapability implements ICombatCapability {
         if (alreadyProc("rally")) return;
         recordedDamage = Math.min(dude.get().getMaxHealth(), recordedDamage);
         DamageRetconEvent rpe = new DamageRetconEvent(dude.get(), amount);
-        MinecraftForge.EVENT_BUS.post(rpe);
+        NeoForge.EVENT_BUS.post(rpe);
         if (rpe.isCanceled()) return;
         amount = Math.min(rpe.getAmount(), recordedDamage);
         tickProc("rally");
@@ -479,7 +479,7 @@ public class NewCombatCapability implements ICombatCapability {
         initializePostureIfNew(elb);
 
         //update max values
-        mpos = (float) elb.getAttributeValue(WarAttributes.MAX_POSTURE.get());
+        mpos = (float) elb.getAttributeValue(WarAttributes.MAX_POSTURE);
         if (posture > mpos)
             setPosture(mpos);
         if (spirit > MAX_SPIRIT)
@@ -512,7 +512,7 @@ public class NewCombatCapability implements ICombatCapability {
         setDodgeTime(dodgeFrame - ticks);
         if (elb.isShiftKeyDown()) {
             if (guardFrame < 0 && canParry())
-                setParryTime((int) (CombatConfig.parryTime * elb.getAttributeValue(WarAttributes.PARRY_EXTEND.get())));
+                setParryTime((int) (CombatConfig.parryTime * elb.getAttributeValue(WarAttributes.PARRY_EXTEND)));
             guardFrame = 2;
         }
         parryFrame -= ticks;
@@ -579,10 +579,10 @@ public class NewCombatCapability implements ICombatCapability {
     }
 
     private void initializePostureIfNew(LivingEntity elb) {
-        final boolean uninitializedPosture = elb.getAttribute(WarAttributes.MAX_POSTURE.get()).getBaseValue() == 0d;
+        final boolean uninitializedPosture = elb.getAttribute(WarAttributes.MAX_POSTURE).getBaseValue() == 0d;
         if (uninitializedPosture) {
             final float mPos = getMPos(elb);
-            elb.getAttribute(WarAttributes.MAX_POSTURE.get()).setBaseValue(mPos);
+            elb.getAttribute(WarAttributes.MAX_POSTURE).setBaseValue(mPos);
             if (!player) {//ew
                 MobSpecs.MobInfo specs = MobSpecs.getMobInfo(elb);
                 if (specs == null) specs = MobSpecs.DEFAULT;
@@ -590,11 +590,11 @@ public class NewCombatCapability implements ICombatCapability {
                 maxMobPosCD = specs.getPostureRegenerationCooldown();
                 double permScale = specs.getMaxPostureScaling();
                 if (permScale != 1)
-                    elb.getAttribute(WarAttributes.MAX_POSTURE.get()).addPermanentModifier(new AttributeModifier(CombatUtils.main, "json bonus", permScale, AttributeModifier.Operation.MULTIPLY_TOTAL));
+                    elb.getAttribute(WarAttributes.MAX_POSTURE).addPermanentModifier(new AttributeModifier(SkillUtils.uuidToId(CombatUtils.main), permScale, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
             }
         }
         if (mpos == 0) {
-            mpos = (float) elb.getAttributeValue(WarAttributes.MAX_POSTURE.get());
+            mpos = (float) elb.getAttributeValue(WarAttributes.MAX_POSTURE);
             posture = mpos;
         }
     }
@@ -603,9 +603,9 @@ public class NewCombatCapability implements ICombatCapability {
         if (dirty) {//todo
             LivingEntity elb = dude.get();
             if (elb == null || elb.level().isClientSide) return;
-            CombatChannel.INSTANCE.send(PacketDistributor.TRACKING_ENTITY.with(() -> elb), new UpdateClientResourcePacket(elb.getId(), write()));
+            PacketDistributor.sendToPlayersTrackingEntity(elb, new UpdateClientResourcePacket(elb.getId(), write()));
             if (!(elb instanceof FakePlayer) && elb instanceof ServerPlayer sp)
-                CombatChannel.INSTANCE.send(PacketDistributor.PLAYER.with(() -> sp), new UpdateClientResourcePacket(elb.getId(), write()));
+                PacketDistributor.sendToPlayer(sp, new UpdateClientResourcePacket(elb.getId(), write()));
             dirty = false;
         }
     }
@@ -616,7 +616,7 @@ public class NewCombatCapability implements ICombatCapability {
         if (elb == null) return;
         final int ticks = 1;
         //update max values
-        mpos = (float) elb.getAttributeValue(WarAttributes.MAX_POSTURE.get());
+        mpos = (float) elb.getAttributeValue(WarAttributes.MAX_POSTURE);
         if (posture > mpos)
             setPosture(mpos);
         //tick down everything
@@ -956,8 +956,8 @@ public class NewCombatCapability implements ICombatCapability {
             mobPosCD = 0;
             if (player) {
                 if (isBlocking()) //blocking players rally a fixed amount per second, todo test
-                    addRally((float) (overflow * mult * elb.getAttributeValue(WarAttributes.RALLY_GUARD.get())));
-                addRally((float) (overflow * mult * elb.getAttributeValue(WarAttributes.RALLY_REGEN.get())));
+                    addRally((float) (overflow * mult * elb.getAttributeValue(WarAttributes.RALLY_GUARD)));
+                addRally((float) (overflow * mult * elb.getAttributeValue(WarAttributes.RALLY_REGEN)));
             } else setPosture((float) (getPosture() + overflow * mobPosRegenSpd * mult));
             healthyCooldown--;
             if (healthyCooldown < 0)

@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.skill.judgment;
+import jackiecrazy.wardance.skill.Skill;
 
 import jackiecrazy.footwork.capability.resources.CombatData;
 import jackiecrazy.footwork.event.StunEvent;
@@ -10,8 +11,8 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -33,7 +34,7 @@ public class Brutalize extends Judgment {
         }
         final List<LivingEntity> list = caster.level().getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(10), (a) -> TargetingUtils.isHostile(a, caster));
         for (LivingEntity enemy : list) {
-            enemy.addEffect(new MobEffectInstance(FootworkEffects.ENFEEBLE.get(), 200));
+            enemy.addEffect(new MobEffectInstance(FootworkEffects.ENFEEBLE, 200));
             if (stack == 3 && target.getMaxHealth() > enemy.getMaxHealth())
                 EffectUtils.causeFear(enemy, caster, 200);
         }
@@ -42,7 +43,7 @@ public class Brutalize extends Judgment {
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, @Nullable LivingEntity target) {
         super.onProc(caster, procPoint, state, stats, target);
-        if (procPoint instanceof StunEvent && state == STATE.ACTIVE && !stats.isCondition() && procPoint.getPhase() == EventPriority.HIGHEST && ((StunEvent) procPoint).getAttacker() == caster) {
+        if (procPoint instanceof StunEvent && state == STATE.ACTIVE && !stats.isCondition() && Skill.getPhase(procPoint) == EventPriority.HIGHEST && ((StunEvent) procPoint).getAttacker() == caster) {
             //((StunEvent) procPoint).setCount(((StunEvent) procPoint).getCount() * 2);
             ((StunEvent) procPoint).setLength(((StunEvent) procPoint).getLength() * 2);
         }

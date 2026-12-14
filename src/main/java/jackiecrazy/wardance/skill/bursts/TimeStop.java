@@ -18,21 +18,22 @@ import jackiecrazy.wardance.registries.WarSkills;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.Nonnull;
 import java.util.HashSet;
 
-@Mod.EventBusSubscriber(modid = WarDance.MODID)
+@EventBusSubscriber(modid = WarDance.MODID)
 public class TimeStop extends Skill {
     @SubscribeEvent
-    public static void nonstop(LivingDamageEvent e) {
+    public static void nonstop(LivingDamageEvent.Pre e) {
         Marks.getCap(e.getEntity()).getActiveMark(WarSkills.TIME_STOP.get()).ifPresent((a) -> e.getEntity().hurtTime = e.getEntity().invulnerableTime = e.getEntity().hurtDuration = 0);
     }
 
@@ -93,7 +94,7 @@ public class TimeStop extends Skill {
                        SkillData stats,
                        @Nullable LivingEntity target) {
 
-        if (state == STATE.ACTIVE && procPoint.getPhase() == EventPriority.HIGHEST) {
+        if (state == STATE.ACTIVE && Skill.getPhase(procPoint) == EventPriority.HIGHEST) {
             if (procPoint instanceof LivingEntityUseItemEvent.Tick e) {
                 e.setDuration(e.getDuration() - 100);
             } else if (procPoint instanceof PlayInteractionEvent.Post e)

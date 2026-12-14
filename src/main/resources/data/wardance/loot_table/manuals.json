@@ -9,7 +9,7 @@
           "name": "wardance:manual",
           "functions": [
             {
-              "function": "set_nbt",
+              "function": "minecraft:set_custom_data",
               "tag": "{noUnlock:0b,author:\"The Great Darkness, Keeper of Tales\",filtered_title:\"Your Story\",passive2:\"wardance:sleight_of_hand\", passive1: \"wardance:confidence\", active1: \"wardance:tackle\", title: \"Your Story\", active4: \"wardance:followup\", active5: \"wardance:rising_vengeance\", passive3: \"wardance:mikiri\", pages: [\"{\\\"text\\\":\\\"Do not fear. \\\\nAll stories must have a beginning, be {confident;GREEN} in your abilities.\\\\nKnowledge is your weapon. Learn your weapons, settle into the swing, then inexplicably {switch it up;BLUE} and {rush them down;GREEN}.\\\\nYour {nemesis;BOLD} awaits. \\\"}\", \"{\\\"text\\\":\\\"Your story must begin.\\\"}\"], style: \"wardance:tabula_rasa\"}"
             }
           ]
@@ -18,7 +18,7 @@
           "name": "wardance:manual",
           "functions": [
             {
-              "function": "set_nbt",
+              "function": "minecraft:set_custom_data",
               "tag": "{noUnlock: 0, author: \"Thog\", filtered_title: \"The Subtle Art of Carrying a Big Stick\", passive2: \"wardance:vengeful_might\", passive1: \"wardance:rapid_clotting\", active1: \"wardance:sabaton_smash\", title: \"The Subtle Art of Carrying a Big Stick\", active3: \"wardance:taunt\", active5: \"wardance:montante\", passive3: \"wardance:overpower\", pages: [\"{\\\"text\\\":\\\"You're so good at bonking you don't even have to move!\\\\nBut what if they're way over there? You can't bonk them way over there.\\\\nWell, {insult;GREEN} them until they come close, then bonk them. Easy.\\\\nWhat if they bonk you?\\\\nIt's fine, just {bonk them back harder;RED}\\\"}\", \"{\\\"text\\\":\\\"Always remember:\\\\n\\\\n{B;GRAY,ITALIC}ring them close\\\\n{O;GRAY,ITALIC}verpower them\\\\n{N;GRAY,ITALIC}o retreat\\\\n{K;GRAY,ITALIC}ill them all!\\\"}\"], style: \"wardance:boulder_brace\"}"
             }
           ]
@@ -27,7 +27,7 @@
           "name": "wardance:manual",
           "functions": [
             {
-              "function": "set_nbt",
+              "function": "minecraft:set_custom_data",
               "tag": "{active1:\"wardance:backflip\",active2:\"wardance:smirking_shadow\",active4:\"wardance:tornado\",author:\"Witchblade Gavin of Malenia\",filtered_title:\"To Hunt Demons\",noUnlock:0b,pages:['{\"text\":\"Strike from high on unsuspecting prey and rains arrows with acrobatic precision.\\\\n\\\\n{Dive;GRAY} into your enemies with the precision of a hawk upon voles to catch them unaware and land the first strike.\\\\n\\\\n\"}','{\"text\":\"The work of a hunter leaves one breathless for words. {Silence;GRAY} your target with a veiled strike to leave them helpless and alone.\\\\n\\\\n{Leap;AQUA} {backwards;GRAY} to keep your distance. {Rally;AQUA} with arrows midair to pad your fall.\"}','{\"text\":\"\\\\nYour arrows are tipped with a powerful poison. {Detonate;AQUA} them at the right time to wreak havoc on your foes.\\\\n\\\\nIf you\\'ve read this far, care to toss a coin to a friend of humanity?\"}'],passive1:\"wardance:phantom_dive\",passive4:\"wardance:silencer\",passive5:\"wardance:archers_paradox\",resolved:1b,style:\"wardance:demon_hunter\",title:\"To Hunt Demons\"}"
             }
           ]
@@ -36,7 +36,7 @@
           "name": "wardance:manual",
           "functions": [
             {
-              "function": "set_nbt",
+              "function": "minecraft:set_custom_data",
               "tag": "{noUnlock: 0, author: \"Tesso Kanemochi, MBA\", filtered_title: \"Necroeconomics\", passive2: \"wardance:plunder\", passive1: \"wardance:curse_of_misfortune\", title: \"Necroeconomics\", active2: \"wardance:jackpot_marksman\", active4: \"wardance:pickpocket\", passive4: \"wardance:curse_of_echoes\", active5: \"wardance:gangrene\", pages: [\"{\\\"text\\\":\\\"First investment tip: {steal;GOLD} from everyone! Corpses don't make themselves, after all.\\\\nSecond investment tip: if you notice bad investment patterns, sacrifice a goat to clear your misfortune.\\\\nThird investment tip: feigning incurable woulds is an easy path to insurance fraud!\\\"}\", \"{\\\"text\\\":\\\"Fourth investment tip: don't let your previous bad decisions affect you, move them to your enemies!\\\\nWelcome to the interdisciplinary study of necroeconomics! We will see you next class.\\\"}\"], style: \"wardance:pestilent_edge\"}"
             }
           ]

@@ -1,7 +1,6 @@
 package jackiecrazy.wardance.entity;
 
 import jackiecrazy.footwork.entity.flyingweapon.FlyingItemEntity;
-import jackiecrazy.footwork.entity.flyingweapon.FlyingWeaponState;
 import jackiecrazy.footwork.move.motionframe.*;
 import jackiecrazy.footwork.utils.EasingFunctionEnum;
 import jackiecrazy.wardance.capability.flyingweapon.FlyingWeaponData;
@@ -24,7 +23,7 @@ public abstract class CustomProjectile extends ThrownWeaponEntity {
     @Override
     public void remove(RemovalReason reason) {
         this.setRemoved(reason);
-        this.invalidateCaps();
+        // capabilities managed via Data Attachments in 1.21.1
     }
 
     @Override
@@ -33,7 +32,7 @@ public abstract class CustomProjectile extends ThrownWeaponEntity {
         this.setUniversalOffset(new Vec3(0, player.getBbHeight(), 0.5));
         setDeltaMovement(Vec3.ZERO);
         setIntangible(true);
-        setState(FlyingWeaponState.FOLLOW);
+        setState(FlyingItemEntity.STATE.FOLLOW);
         FlyingWeaponData.getCap(player).setHeldBlock(this);
         MotionManager mm = new MotionManagers.DefinitionMM(
                 new MotionGroup(

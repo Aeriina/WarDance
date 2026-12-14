@@ -20,7 +20,7 @@ public class HasSkillCondition extends Condition {
     @Override
     public Boolean resolve(ArgumentContext argumentContext) {
         if (this.me == null) {
-            this.me = WarSkills.SUPPLIER.get().getValue(this.skill.resolve(argumentContext));
+            this.me = WarSkills.REGISTRY.get(this.skill.resolve(argumentContext));
         }
 
         if (this.me != null) {

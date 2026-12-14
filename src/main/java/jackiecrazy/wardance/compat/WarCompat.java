@@ -1,7 +1,7 @@
 package jackiecrazy.wardance.compat;
 
 import jackiecrazy.wardance.config.GeneralConfig;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 
 public class WarCompat {
     public static boolean elenaiDodge;

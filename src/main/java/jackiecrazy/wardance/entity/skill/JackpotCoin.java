@@ -40,7 +40,7 @@ public class JackpotCoin extends Entity implements IRicochetPriority {
     }
 
     @Override
-    protected void defineSynchedData() {
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
 
     }
 
@@ -90,7 +90,7 @@ public class JackpotCoin extends Entity implements IRicochetPriority {
 
             //fwe.yeet(pos, strength);
             fwe.setInteractionRange(1f);
-            fwe.setEmbedActions(List.of(ActionJsonAdapters.gson.fromJson(ActionSets.moves.get(new ResourceLocation("wardance:expire_10s")), Action[].class)));
+            fwe.setEmbedActions(List.of(ActionJsonAdapters.gson.fromJson(ActionSets.moves.get(ResourceLocation.parse("wardance:expire_10s")), Action[].class)));
             fwe.setHitInfo(BABY);
             fwe.setDeltaMovement(new Vec3(0, 0, 2));
             if (fwe.ricochet(JackpotCoin.class)) {

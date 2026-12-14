@@ -1,12 +1,14 @@
 package jackiecrazy.wardance.skill.ironguard;
+import jackiecrazy.wardance.skill.Skill;
+import net.neoforged.neoforge.common.util.TriState;
 
 import jackiecrazy.wardance.event.ConsumePostureEvent;
 import jackiecrazy.wardance.skill.SkillData;
 import jackiecrazy.wardance.utils.SkillUtils;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 import javax.annotation.Nullable;
 
@@ -19,7 +21,7 @@ public class Mikiri extends IronGuard {
                        SkillData stats,
                        @Nullable LivingEntity target) {
         super.onProc(caster, procPoint, state, stats, target);
-        if (procPoint instanceof LivingAttackEvent && caster.getLastHurtMobTimestamp() != caster.tickCount && ((LivingAttackEvent) procPoint).getEntity() == target && procPoint.getPhase() == EventPriority.HIGHEST && state == STATE.COOLING) {
+        if (procPoint instanceof LivingIncomingDamageEvent && caster.getLastHurtMobTimestamp() != caster.tickCount && ((LivingIncomingDamageEvent) procPoint).getEntity() == target && Skill.getPhase(procPoint) == EventPriority.HIGHEST && state == STATE.COOLING) {
             stats.decrementDuration();
         }
     }
@@ -36,7 +38,7 @@ public class Mikiri extends IronGuard {
                 stats.decrementDuration();
         } else if (procPoint.getType() == ConsumePostureEvent.TYPE.BLOCK) {
             procPoint.setPostureConsumption(0);
-            procPoint.setResult(Event.Result.ALLOW);
+            procPoint.setResult(TriState.TRUE);
             markUsed(caster);
         }
     }

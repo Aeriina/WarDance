@@ -1,4 +1,6 @@
 package jackiecrazy.wardance.event;
+import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.bus.api.ICancellableEvent;
 
 import jackiecrazy.footwork.capability.resources.CombatData;
 import jackiecrazy.wardance.utils.CombatUtils;
@@ -7,11 +9,9 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.eventbus.api.Cancelable;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.bus.api.Event;
 
-@Event.HasResult
-public abstract class ProjectileDefendEvent extends ConsumePostureEvent {
+public class ProjectileDefendEvent extends ConsumePostureEvent implements ICancellableEvent {
     private final Projectile projectile;
     private final InteractionHand defendingHand;
     private final ItemStack defendingStack;
@@ -73,11 +73,9 @@ public abstract class ProjectileDefendEvent extends ConsumePostureEvent {
         this.rallyPerc = rallyPerc;
     }
 
-    public abstract boolean success();
+    public boolean success() { return false; }
 
-    @HasResult
-    @Cancelable
-    public static class Block extends ProjectileDefendEvent {
+            public static class Block extends ProjectileDefendEvent {
 
         public Block(LivingEntity entity, Projectile seme, InteractionHand dhand, ItemStack d, float mult) {
             super(entity, seme, dhand, d, mult);
@@ -85,7 +83,7 @@ public abstract class ProjectileDefendEvent extends ConsumePostureEvent {
 
         @Override
         public boolean success() {
-            return getResult() == Event.Result.ALLOW || (getDefendingStack() != null && getResult() == Event.Result.DEFAULT && CombatData.getCap(getEntity()).isBlocking());
+            return getResult() == TriState.TRUE || (getDefendingStack() != null && getResult() == TriState.DEFAULT && CombatData.getCap(getEntity()).isBlocking());
         }
         @Override
         public TYPE getType() {
@@ -93,9 +91,7 @@ public abstract class ProjectileDefendEvent extends ConsumePostureEvent {
         }
     }
 
-    @HasResult
-    @Cancelable
-    public static class Parry extends ProjectileDefendEvent {
+            public static class Parry extends ProjectileDefendEvent {
 
         public Parry(LivingEntity entity, Projectile seme, InteractionHand dhand, ItemStack d, float mult) {
             super(entity, seme, dhand, d, mult);
@@ -106,7 +102,7 @@ public abstract class ProjectileDefendEvent extends ConsumePostureEvent {
 
         @Override
         public boolean success() {
-            return getResult() == Event.Result.ALLOW || (CombatData.getCap(getEntity()).isParrying() && getResult() == Event.Result.DEFAULT);
+            return getResult() == TriState.TRUE || (CombatData.getCap(getEntity()).isParrying() && getResult() == TriState.DEFAULT);
         }
         @Override
         public TYPE getType() {

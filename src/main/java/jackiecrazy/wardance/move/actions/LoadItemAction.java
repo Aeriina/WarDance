@@ -1,7 +1,6 @@
 package jackiecrazy.wardance.move.actions;
 
 import jackiecrazy.footwork.entity.flyingweapon.FlyingItemEntity;
-import jackiecrazy.footwork.entity.flyingweapon.FlyingWeaponState;
 import jackiecrazy.footwork.move.action.Action;
 import jackiecrazy.footwork.move.argument.Argument;
 import jackiecrazy.footwork.move.argument.stack.EquippedItemArgument;
@@ -37,7 +36,7 @@ public class LoadItemAction extends Action {
             fwe.setIdlePose(pose);
             fwe.setIntangible(true);
             fwe.setUniversalOffset(new Vec3(0, le.getBbHeight(), 0.5));
-            fwe.setState(FlyingWeaponState.FOLLOW);
+            fwe.setState(FlyingItemEntity.STATE.FOLLOW);
             fwe.setImpactActions(on_impact);
             le.level().addFreshEntity(fwe);
             FlyingWeaponData.getCap(le).setHeldBlock(fwe);

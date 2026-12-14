@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.utils;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 
 import jackiecrazy.footwork.capability.resources.CombatData;
 import jackiecrazy.footwork.capability.resources.ICombatCapability;
@@ -18,7 +19,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.MinecraftForge;
+import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.List;
 import java.util.function.Predicate;
@@ -214,11 +215,11 @@ public class MobilityUtils {
         ICombatCapability itsc = CombatData.getCap(elb);
         if (!StylishData.getCap(elb).isCombatMode()) return false;
         DodgeEvent e = new DodgeEvent(elb, DodgeEvent.Direction.FORWARD, 1.5);
-        MinecraftForge.EVENT_BUS.post(e);
+        NeoForge.EVENT_BUS.post(e);
         if (e.isCanceled()) return false;
         Vec3 v = elb.getLookAngle().subtract(0, elb.getLookAngle().y, 0).normalize().scale(e.getForce());
         itsc.consumePosture(0);
-        itsc.setDodgeTime((int) (CombatConfig.rollTime * elb.getAttributeValue(WarAttributes.DODGE_EXTEND.get())));
+        itsc.setDodgeTime((int) (CombatConfig.rollTime * elb.getAttributeValue(WarAttributes.DODGE_EXTEND)));
         if (elb instanceof Player)
             ((Player) elb).setForcedPose(Pose.SLEEPING);
         elb.setSprinting(true);
@@ -245,7 +246,7 @@ public class MobilityUtils {
         if (!StylishData.getCap(elb).isCombatMode() && (itsc.getStunTime() == 0)) return false;
         //dodge time check
         if (itsc.getDodgeTime() <= -CombatConfig.rollCooldown) {
-            //CombatData.getCap(elb).consumePosture(ReworkConstants.SPIRIT_QI, (float) (elb.getAttributeValue(WarAttributes.DODGE_EFFICIENCY.get())/2));
+            //CombatData.getCap(elb).consumePosture(ReworkConstants.SPIRIT_QI, (float) (elb.getAttributeValue(WarAttributes.DODGE_EFFICIENCY)/2));
             elb.extinguishFire();
             if (AerialModeData.getCap(elb).isAerialMode())
                 AerialModeData.getCap(elb).setAerialMode(true);
@@ -281,10 +282,10 @@ public class MobilityUtils {
                     break;
             }
             DodgeEvent e = new DodgeEvent(elb, d, 0.25);
-            MinecraftForge.EVENT_BUS.post(e);
+            NeoForge.EVENT_BUS.post(e);
             if (e.isCanceled()) return false;
             Vec3 look = elb.getLookAngle().multiply(e.getForce(), 0, e.getForce()).yRot(angle).normalize();
-            itsc.setDodgeTime((int) (CombatConfig.rollTime * elb.getAttributeValue(WarAttributes.DODGE_EXTEND.get())));
+            itsc.setDodgeTime((int) (CombatConfig.rollTime * elb.getAttributeValue(WarAttributes.DODGE_EXTEND)));
             //if (d == DodgeEvent.Direction.FORWARD) e.setForce((float) (e.getForce() * 1.5f));
             x = look.x;
             z = look.z;
@@ -345,7 +346,7 @@ public class MobilityUtils {
 
         Vec3 velocity = player.getDeltaMovement().multiply(1.05, 0.9, 1.05);
 //        if(velocity.y<0.1)//manually add gravity?????
-//            velocity=velocity.add(0,-player.getAttributeBaseValue(ForgeMod.ENTITY_GRAVITY.get()),0);
+//            velocity=velocity.add(0,-player.getAttributeBaseValue(Attributes.GRAVITY),0);
         double vRadial = velocity.dot(unitVector);
         Vec3 vTangential = velocity.subtract(unitVector.scale(vRadial));
 

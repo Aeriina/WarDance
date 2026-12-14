@@ -15,7 +15,7 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import javax.annotation.Nullable;
 import java.lang.ref.WeakReference;
@@ -347,11 +347,11 @@ public class SkillCapability implements ISkillCapability {
             }
         }
         if (sync && caster instanceof ServerPlayer)
-            CombatChannel.INSTANCE.send(PacketDistributor.PLAYER.with(() -> (ServerPlayer) caster), new SyncSkillPacket(this.write()));
+            PacketDistributor.sendToPlayer((ServerPlayer) caster, new SyncSkillPacket(this.write()));
         else if (caster instanceof ServerPlayer) {
             CompoundTag written = writeDirtyOnly();
             if (!written.isEmpty())
-                CombatChannel.INSTANCE.send(PacketDistributor.PLAYER.with(() -> (ServerPlayer) caster), new SyncSkillPacket(written));
+                PacketDistributor.sendToPlayer((ServerPlayer) caster, new SyncSkillPacket(written));
         }
         sync = false;
     }

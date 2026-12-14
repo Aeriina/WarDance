@@ -3,7 +3,7 @@ package jackiecrazy.wardance.registries;
 import jackiecrazy.wardance.WarDance;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraftforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 public class WarSounds {
     public static final DeferredRegister<SoundEvent> SOUND_EVENTS =

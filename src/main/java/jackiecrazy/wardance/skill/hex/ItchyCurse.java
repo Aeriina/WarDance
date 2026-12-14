@@ -12,7 +12,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.InteractionHand;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.bus.api.Event;
 
 import java.util.HashSet;
 
@@ -56,19 +56,19 @@ public class ItchyCurse extends Hex {
         }
         sd.addArbitraryFloat(0.05f);
         if (sd.getArbitraryFloat() >= 2) {
-            SkillUtils.modifyAttribute(target, Attributes.MOVEMENT_SPEED, HEX, -1, AttributeModifier.Operation.MULTIPLY_TOTAL);
+            SkillUtils.modifyAttribute(target, Attributes.MOVEMENT_SPEED, HEX, -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
             CombatData.getCap(target).setHandBind(InteractionHand.MAIN_HAND, 20);
             CombatData.getCap(target).setHandBind(InteractionHand.OFF_HAND, 20);
             sd.setArbitraryFloat(-1);
         } else if (sd.getArbitraryFloat() >= 0) {
-            SkillUtils.modifyAttribute(target, Attributes.MOVEMENT_SPEED, HEX, 0, AttributeModifier.Operation.MULTIPLY_TOTAL);
+            SkillUtils.modifyAttribute(target, Attributes.MOVEMENT_SPEED, HEX, 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         }
-        //SkillUtils.modifyAttribute(target, Attributes.ARMOR, HEX.getID(), -sd.getArbitraryFloat() * 2, AttributeModifier.Operation.ADDITION);
+        //SkillUtils.modifyAttribute(target, Attributes.ARMOR, HEX.getID(), -sd.getArbitraryFloat() * 2, AttributeModifier.Operation.ADD_VALUE);
 //            if (target.getTotalArmorValue() == 0 && sd.getArbitraryFloat() > 7) {
 //                CombatData.getCap(target).setHandBind(Hand.MAIN_HAND, 60);
 //                CombatData.getCap(target).setHandBind(Hand.OFF_HAND, 60);
 //                sd.setDuration(60);
-//                SkillUtils.modifyAttribute(target, Attributes.MOVEMENT_SPEED, HEX.getID(), -1, AttributeModifier.Operation.MULTIPLY_TOTAL);
+//                SkillUtils.modifyAttribute(target, Attributes.MOVEMENT_SPEED, HEX.getID(), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 //            }
         if (sd.getDuration() <= 0) {
             Marks.getCap(target).removeMark(this);
@@ -81,7 +81,7 @@ public class ItchyCurse extends Hex {
     public void onMarkEnd(LivingEntity caster, LivingEntity target, SkillData sd) {
         final AttributeInstance speed = target.getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed != null) {
-            speed.removeModifier(HEX);
+            speed.removeModifier(SkillUtils.uuidToId(HEX));
         }
         super.onMarkEnd(caster, target, sd);
     }

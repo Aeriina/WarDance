@@ -8,7 +8,7 @@ import jackiecrazy.wardance.skill.*;
 import jackiecrazy.wardance.utils.SkillUtils;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.bus.api.Event;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.Nonnull;
@@ -16,8 +16,8 @@ import java.util.HashSet;
 import java.util.UUID;
 
 public class Apathy extends Skill {
-    private static final AttributeModifier sprint = new AttributeModifier(UUID.fromString("0683fe69-5348-4a83-95d5-81a2eeb2ffa0"), "meh", -2, AttributeModifier.Operation.ADDITION);
-    private static final AttributeModifier sprint2 = new AttributeModifier(UUID.fromString("0683fe69-5348-4a83-95d5-81a2eeb2ffa0"), "eh", 1, AttributeModifier.Operation.ADDITION);
+    private static final AttributeModifier sprint = new AttributeModifier(SkillUtils.uuidToId(UUID.fromString("0683fe69-5348-4a83-95d5-81a2eeb2ffa0")), -2, AttributeModifier.Operation.ADD_VALUE);
+    private static final AttributeModifier sprint2 = new AttributeModifier(SkillUtils.uuidToId(UUID.fromString("0683fe69-5348-4a83-95d5-81a2eeb2ffa0")), 1, AttributeModifier.Operation.ADD_VALUE);
 
     /*
     back and forth: recover (1/attack speed) spirit when parrying or landing a critical hit.
@@ -50,9 +50,9 @@ confidence: your spirit regeneration speed scales proportionally with how much s
 
     @Override
     public void onEquip(LivingEntity caster) {
-        //SkillUtils.addAttribute(caster, WarAttributes.MAX_SPIRIT.get(), sprint);
-//        caster.getAttribute(WarAttributes.MAX_SPIRIT.get()).setBaseValue(1);
-        //SkillUtils.addAttribute(caster, WarAttributes.SPIRIT_COOLDOWN.get(), sprint2);
+        //SkillUtils.addAttribute(caster, WarAttributes.MAX_SPIRIT, sprint);
+//        caster.getAttribute(WarAttributes.MAX_SPIRIT).setBaseValue(1);
+        //SkillUtils.addAttribute(caster, WarAttributes.SPIRIT_COOLDOWN, sprint2);
         super.onEquip(caster);
     }
 
@@ -65,9 +65,9 @@ confidence: your spirit regeneration speed scales proportionally with how much s
 
     @Override
     public void onUnequip(LivingEntity caster, SkillData stats) {
-        //SkillUtils.removeAttribute(caster, WarAttributes.MAX_SPIRIT.get(), sprint);
-//        caster.getAttribute(WarAttributes.MAX_SPIRIT.get()).setBaseValue(3);
-        //SkillUtils.removeAttribute(caster, WarAttributes.SPIRIT_COOLDOWN.get(), sprint2);
+        //SkillUtils.removeAttribute(caster, WarAttributes.MAX_SPIRIT, sprint);
+//        caster.getAttribute(WarAttributes.MAX_SPIRIT).setBaseValue(3);
+        //SkillUtils.removeAttribute(caster, WarAttributes.SPIRIT_COOLDOWN, sprint2);
     }
 
     @Override

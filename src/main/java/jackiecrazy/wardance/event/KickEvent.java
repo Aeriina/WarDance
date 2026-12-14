@@ -1,13 +1,12 @@
 package jackiecrazy.wardance.event;
+import net.neoforged.bus.api.ICancellableEvent;
 
 import jackiecrazy.footwork.api.CombatDamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.eventbus.api.Cancelable;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
 
-@Cancelable
-public class KickEvent extends LivingEvent {
+public class KickEvent extends LivingEvent implements ICancellableEvent {
     private Entity target;
     private CombatDamageSource ds;
     private float damage;

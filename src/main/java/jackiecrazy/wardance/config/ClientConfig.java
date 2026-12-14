@@ -4,24 +4,25 @@ import com.google.common.collect.Lists;
 import jackiecrazy.footwork.config.DisplayConfigUtils;
 import jackiecrazy.wardance.WarDance;
 import jackiecrazy.wardance.client.RenderEvents;
-import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.List;
 
-@Mod.EventBusSubscriber(modid = WarDance.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = WarDance.MODID, bus = EventBusSubscriber.Bus.MOD)
 public class ClientConfig {
     public static final ClientConfig CONFIG;
-    public static final ForgeConfigSpec CONFIG_SPEC;
+    public static final ModConfigSpec CONFIG_SPEC;
     public static int spiritColor;
     public static int adrenalineColor;
     public static boolean hide;
 
     static {
-        final Pair<ClientConfig, ForgeConfigSpec> specPair = new ForgeConfigSpec.Builder().configure(ClientConfig::new);
+        final Pair<ClientConfig, ModConfigSpec> specPair = new ModConfigSpec.Builder().configure(ClientConfig::new);
         CONFIG = specPair.getLeft();
         CONFIG_SPEC = specPair.getRight();
     }
@@ -29,14 +30,14 @@ public class ClientConfig {
     public final DisplayConfigUtils.DisplayData adrenalineBar, adrenalineNumber, spiritBar, spiritNumber, combo, playerAfflict, enemyAfflict, skillCD, stealth;
     public final DisplayConfigUtils.DisplayData playerPosture, enemyPosture;
     public final CircleData adrenalineCircle, spiritCircle;
-    private final ForgeConfigSpec.BooleanValue _hidexp;
-    private final ForgeConfigSpec.ConfigValue<String> _adrenalineColor;
-    private final ForgeConfigSpec.ConfigValue<String> _spiritColor;
-    private final ForgeConfigSpec.ConfigValue<List<? extends String>> _customPosture;
-    private final ForgeConfigSpec.EnumValue<ControlScheme> _ctrl;
+    private final ModConfigSpec.BooleanValue _hidexp;
+    private final ModConfigSpec.ConfigValue<String> _adrenalineColor;
+    private final ModConfigSpec.ConfigValue<String> _spiritColor;
+    private final ModConfigSpec.ConfigValue<List<? extends String>> _customPosture;
+    private final ModConfigSpec.EnumValue<ControlScheme> _ctrl;
     public static ControlScheme controlScheme;
 
-    public ClientConfig(ForgeConfigSpec.Builder b) {
+    public ClientConfig(ModConfigSpec.Builder b) {
         b.push("convenience");
         _hidexp = b.translation("wardance.config.hidexp").comment("hide the exp bar while combat mode is on to make space for the adrenaline and spirit bars.").define("combat mode hides exp", true);
         _ctrl = b.translation("wardance.config.ControlType").comment("Change your control scheme in combat mode. Valid values are \nCLASSIC: right click defaults to main hand, or offhand if main hand has no right click action, and finally offhand attack. Holding the evoke key blocks main hand right clicking. Good for power users or complex weapons.\n DUAL: left click corresponds to main hand, and right click to offhand. Hold input briefly or hold evoke key to right click with the hand. Recommended for new users or weapons without complex right click behavior.").defineEnum("control scheme", ControlScheme.DUAL);
@@ -99,7 +100,12 @@ public class ClientConfig {
     }
 
     @SubscribeEvent
-    public static void loadConfig(ModConfigEvent e) {
+    public static void onConfigLoad(ModConfigEvent.Loading e) { loadConfig(e); }
+
+    @SubscribeEvent
+    public static void onConfigReload(ModConfigEvent.Reloading e) { loadConfig(e); }
+
+    private static void loadConfig(ModConfigEvent e) {
         if (e.getConfig().getSpec() == CONFIG_SPEC) {
             if (GeneralConfig.debug)
                 WarDance.LOGGER.debug("loading client config!");
@@ -113,10 +119,10 @@ public class ClientConfig {
     }
 
     public static class CircleData extends DisplayConfigUtils.DisplayData {
-        private final ForgeConfigSpec.BooleanValue _display;
+        private final ModConfigSpec.BooleanValue _display;
         public boolean enabled;
 
-        private CircleData(ForgeConfigSpec.Builder b, String s, DisplayConfigUtils.AnchorPoint ap, int defX, int defY) {
+        private CircleData(ModConfigSpec.Builder b, String s, DisplayConfigUtils.AnchorPoint ap, int defX, int defY) {
             super(b, s, ap, defX, defY);
             _display = b.translation("footwork.config." + s + "enabled").comment("enable displaying this feature").define("enable " + s, false);
         }

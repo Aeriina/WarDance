@@ -20,15 +20,15 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.Event;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 
 import javax.annotation.Nonnull;
 import java.util.UUID;
 
-@Mod.EventBusSubscriber(modid = WarDance.MODID)
 public class ShieldCrush extends ShieldBash {
-    private static final ResourceLocation rl = new ResourceLocation("wardance:textures/skill/shield_crush.png");
+    private static final ResourceLocation rl = ResourceLocation.parse("wardance:textures/skill/shield_crush.png");
     UUID debuffID = UUID.fromString("abe24c38-73e3-4551-9ef4-e16e117699c1");
 
     @Override
@@ -57,26 +57,26 @@ public class ShieldCrush extends ShieldBash {
             removeMark(target);
         if (CasterData.getCap(caster).getSkillState(this) == STATE.COOLING) removeMark(target);
         //boing
-        target.addEffect(new MobEffectInstance(FootworkEffects.ENFEEBLE.get(), 10));
+        target.addEffect(new MobEffectInstance(FootworkEffects.ENFEEBLE, 10));
         return super.markTick(caster, target, sd);
     }
 
     @Override
     public void onUnequip(LivingEntity caster, SkillData stats) {
-        SkillUtils.modifyAttribute(caster, Attributes.MOVEMENT_SPEED, debuffID, 0, AttributeModifier.Operation.MULTIPLY_TOTAL);
-        SkillUtils.modifyAttribute(caster, Attributes.KNOCKBACK_RESISTANCE, debuffID, 0, AttributeModifier.Operation.MULTIPLY_TOTAL);
+        SkillUtils.modifyAttribute(caster, Attributes.MOVEMENT_SPEED, debuffID, 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        SkillUtils.modifyAttribute(caster, Attributes.KNOCKBACK_RESISTANCE, debuffID, 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     }
 
     @Override
     public void onMarkEnd(LivingEntity caster, LivingEntity target, SkillData sd) {
         if (caster != null) {
-            SkillUtils.modifyAttribute(caster, Attributes.MOVEMENT_SPEED, debuffID, 0, AttributeModifier.Operation.MULTIPLY_TOTAL);
-            SkillUtils.modifyAttribute(caster, Attributes.KNOCKBACK_RESISTANCE, debuffID, 0, AttributeModifier.Operation.MULTIPLY_TOTAL);
+            SkillUtils.modifyAttribute(caster, Attributes.MOVEMENT_SPEED, debuffID, 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+            SkillUtils.modifyAttribute(caster, Attributes.KNOCKBACK_RESISTANCE, debuffID, 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
             markUsed(caster);
         }
-        SkillUtils.modifyAttribute(target, Attributes.MOVEMENT_SPEED, debuffID, 0, AttributeModifier.Operation.MULTIPLY_TOTAL);
-        SkillUtils.modifyAttribute(target, Attributes.KNOCKBACK_RESISTANCE, debuffID, 0, AttributeModifier.Operation.MULTIPLY_TOTAL);
-        SkillUtils.modifyAttribute(target, Attributes.ATTACK_SPEED, debuffID, 0, AttributeModifier.Operation.MULTIPLY_TOTAL);
+        SkillUtils.modifyAttribute(target, Attributes.MOVEMENT_SPEED, debuffID, 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        SkillUtils.modifyAttribute(target, Attributes.KNOCKBACK_RESISTANCE, debuffID, 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        SkillUtils.modifyAttribute(target, Attributes.ATTACK_SPEED, debuffID, 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         super.onMarkEnd(caster, target, sd);
     }
 
@@ -109,11 +109,11 @@ public class ShieldCrush extends ShieldBash {
                 posdam *= stats.getEffectiveness();
                 posdam /= remainingTime;
                 //crush!
-                SkillUtils.modifyAttribute(caster, Attributes.MOVEMENT_SPEED, debuffID, -0.8, AttributeModifier.Operation.MULTIPLY_TOTAL);
-                SkillUtils.modifyAttribute(elb, Attributes.MOVEMENT_SPEED, debuffID, -0.8, AttributeModifier.Operation.MULTIPLY_TOTAL);
-                SkillUtils.modifyAttribute(caster, Attributes.KNOCKBACK_RESISTANCE, debuffID, 10, AttributeModifier.Operation.ADDITION);
-                SkillUtils.modifyAttribute(elb, Attributes.ATTACK_SPEED, debuffID, -0.2, AttributeModifier.Operation.MULTIPLY_TOTAL);
-                SkillUtils.modifyAttribute(elb, Attributes.KNOCKBACK_RESISTANCE, debuffID, 10, AttributeModifier.Operation.ADDITION);
+                SkillUtils.modifyAttribute(caster, Attributes.MOVEMENT_SPEED, debuffID, -0.8, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+                SkillUtils.modifyAttribute(elb, Attributes.MOVEMENT_SPEED, debuffID, -0.8, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+                SkillUtils.modifyAttribute(caster, Attributes.KNOCKBACK_RESISTANCE, debuffID, 10, AttributeModifier.Operation.ADD_VALUE);
+                SkillUtils.modifyAttribute(elb, Attributes.ATTACK_SPEED, debuffID, -0.2, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+                SkillUtils.modifyAttribute(elb, Attributes.KNOCKBACK_RESISTANCE, debuffID, 10, AttributeModifier.Operation.ADD_VALUE);
                 //up your grindset
                 if (CombatData.getCap(elb).consumePosture(caster, 0.1f * posdam / 2) < 0 || CombatData.getCap(elb).isStunned()) {
                     //crush, end state
@@ -156,7 +156,7 @@ public class ShieldCrush extends ShieldBash {
         }
         if (to == STATE.COOLING) {
             setCooldown(caster, prev, 1);
-            SkillUtils.modifyAttribute(caster, Attributes.MOVEMENT_SPEED, debuffID, 0, AttributeModifier.Operation.MULTIPLY_TOTAL);
+            SkillUtils.modifyAttribute(caster, Attributes.MOVEMENT_SPEED, debuffID, 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         }
         return boundCast(prev, from, to);
     }

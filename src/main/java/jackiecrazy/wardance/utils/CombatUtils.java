@@ -58,10 +58,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -88,7 +88,7 @@ public class CombatUtils {
         for (String s : interpretP)
             try {
                 String[] val = s.split(",");
-                final ResourceLocation key = new ResourceLocation(val[0].trim());
+                final ResourceLocation key = ResourceLocation.parse(val[0].trim());
                 double posture = Double.parseDouble(val[1].trim());
                 double count = Double.parseDouble(val[2].trim());
                 boolean destroy = false, trigger = false;
@@ -97,7 +97,7 @@ public class CombatUtils {
                     destroy = tags.contains("d");
                     trigger = tags.contains("t");
                 }
-                EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(key);
+                EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(key);
                 if (type != null)
                     projectileMap.put(type, new ProjectileInfo(posture, count, destroy, trigger));
             } catch (Exception e) {
@@ -213,8 +213,8 @@ public class CombatUtils {
         int bind = CombatData.getCap(defender).getHandBind(h);
         boolean notOnCooldown = bind <= 0;
         //notOnCooldown &= (!(defender instanceof Player p) || p.getCooldowns().getCooldownPercent(defender.getItemInHand(h).getItem(), 0) == 0);
-        if (defend.getCapability(CombatManipulator.CAP).isPresent() && attacker instanceof LivingEntity) {
-            return defend.getCapability(CombatManipulator.CAP).resolve().get().canBlock(defender, attacker, defend, notOnCooldown, postureDamage);
+        if (CombatManipulator.getCap(defend).isPresent() && attacker instanceof LivingEntity) {
+            return CombatManipulator.getCap(defend).get().canBlock(defender, attacker, defend, notOnCooldown, postureDamage);
         }
         if (WeaponStats.isShield(defender, defend)) {
             boolean canShield = (defender instanceof Player || rand < CombatConfig.mobParryChanceShield);
@@ -251,8 +251,8 @@ public class CombatUtils {
         float scaler = CombatConfig.mobScaler;
         if (stack != null) {//weapon
             scaler = 1;
-            if (stack.getCapability(CombatManipulator.CAP).isPresent()) {
-                base = stack.getCapability(CombatManipulator.CAP).resolve().get().postureDealtBase(attacker, defender, stack, amount);
+            if (CombatManipulator.getCap(stack).isPresent()) {
+                base = CombatManipulator.getCap(stack).get().postureDealtBase(attacker, defender, stack, amount);
             } else {
                 final WeaponStats.WeaponInfo weaponInfo = WeaponStats.lookupStats(stack);
                 if (weaponInfo != null) {
@@ -298,8 +298,8 @@ public class CombatUtils {
 //        if (defender != null && isShield(defender, stack) && CombatData.getCap(defender).getBarrierCooldown() > 0 && CombatData.getCap(defender).getBarrier() > 0) {
 //            return 0;
 //        }
-        if (stack.getCapability(CombatManipulator.CAP).isPresent()) {
-            return stack.getCapability(CombatManipulator.CAP).resolve().get().postureMultiplierDefend(attacker, defender, stack, amount);
+        if (CombatManipulator.getCap(stack).isPresent()) {
+            return CombatManipulator.getCap(stack).get().postureMultiplierDefend(attacker, defender, stack, amount);
         }
         final WeaponStats.WeaponInfo weaponInfo = WeaponStats.lookupStats(stack);
         if (weaponInfo != null) {
@@ -316,7 +316,7 @@ public class CombatUtils {
                 if (!(e instanceof Player)) return;
                 e.attackStrengthTicker = real;
                 if (!(e instanceof FakePlayer) && e instanceof ServerPlayer sp && sync)
-                    CombatChannel.INSTANCE.send(PacketDistributor.PLAYER.with(() -> sp), new UpdateAttackCooldownPacket(e.getId(), real));
+                    PacketDistributor.sendToPlayer(sp, new UpdateAttackCooldownPacket(e.getId(), real));
                 break;
             case OFF_HAND:
                 CombatData.getCap(e).setOffhandCooldown(real);
@@ -330,7 +330,7 @@ public class CombatUtils {
                 if (!(e instanceof Player)) return;
                 e.attackStrengthTicker = amount;
                 if (!(e instanceof FakePlayer) && e instanceof ServerPlayer sp && sync)
-                    CombatChannel.INSTANCE.send(PacketDistributor.PLAYER.with(() -> sp), new UpdateAttackCooldownPacket(e.getId(), amount));
+                    PacketDistributor.sendToPlayer(sp, new UpdateAttackCooldownPacket(e.getId(), amount));
                 break;
             case OFF_HAND:
                 CombatData.getCap(e).setOffhandCooldown(amount);
@@ -351,14 +351,14 @@ public class CombatUtils {
         cap.setHandBind(InteractionHand.OFF_HAND, mbind);
         //tried really hard to make this work, but it just causes more problems.
         suppressChangeFunctions = false;
-        main.getAttributeModifiers(EquipmentSlot.MAINHAND).forEach((att, mod) -> Optional.ofNullable(e.getAttribute(att)).ifPresent((mai) -> mai.removeModifier(mod)));
-        off.getAttributeModifiers(EquipmentSlot.OFFHAND).forEach((att, mod) -> Optional.ofNullable(e.getAttribute(att)).ifPresent((mai) -> mai.removeModifier(mod)));
-        main.getAttributeModifiers(EquipmentSlot.OFFHAND).forEach((att, mod) -> Optional.ofNullable(e.getAttribute(att)).ifPresent((mai) -> {
-            if (!mai.hasModifier(mod))
+        main.forEachModifier(EquipmentSlot.MAINHAND, (att, mod) -> Optional.ofNullable(e.getAttribute(att)).ifPresent((mai) -> mai.removeModifier(mod)));
+        off.forEachModifier(EquipmentSlot.OFFHAND, (att, mod) -> Optional.ofNullable(e.getAttribute(att)).ifPresent((mai) -> mai.removeModifier(mod)));
+        main.forEachModifier(EquipmentSlot.OFFHAND, (att, mod) -> Optional.ofNullable(e.getAttribute(att)).ifPresent((mai) -> {
+            if (!mai.hasModifier(mod.id()))
                 mai.addTransientModifier(mod);
         }));
-        off.getAttributeModifiers(EquipmentSlot.MAINHAND).forEach((att, mod) -> Optional.ofNullable(e.getAttribute(att)).ifPresent((mai) -> {
-            if (!mai.hasModifier(mod))
+        off.forEachModifier(EquipmentSlot.MAINHAND, (att, mod) -> Optional.ofNullable(e.getAttribute(att)).ifPresent((mai) -> {
+            if (!mai.hasModifier(mod.id()))
                 mai.addTransientModifier(mod);
         }));
         e.attackStrengthTicker = cap.getOffhandCooldown();
@@ -398,9 +398,9 @@ public class CombatUtils {
         e.setItemInHand(hand, stack);
         suppressChangeFunctions = false;
 
-        main.getAttributeModifiers(slot).forEach((att, mod) -> Optional.ofNullable(e.getAttribute(att)).ifPresent((mai) -> mai.removeModifier(mod)));
-        stack.getAttributeModifiers(slot).forEach((att, mod) -> Optional.ofNullable(e.getAttribute(att)).ifPresent((mai) -> {
-            if (!mai.hasModifier(mod)) mai.addTransientModifier(mod);
+        main.forEachModifier(slot, (att, mod) -> Optional.ofNullable(e.getAttribute(att)).ifPresent((mai) -> mai.removeModifier(mod)));
+        stack.forEachModifier(slot, (att, mod) -> Optional.ofNullable(e.getAttribute(att)).ifPresent((mai) -> {
+            if (!mai.hasModifier(mod.id())) mai.addTransientModifier(mod);
         }));
     }
 
@@ -408,13 +408,13 @@ public class CombatUtils {
         ItemStack stack = e.getItemInHand(h);
         WeaponStats.AttackState s = getAttackState(e);
         PlayInteractionEvent.Pre pre = new PlayInteractionEvent.Pre(e, h, stack, s);
-        MinecraftForge.EVENT_BUS.post(pre);
+        NeoForge.EVENT_BUS.post(pre);
         if (pre.isCanceled()) return false;
         WeaponInteractions.InteractionGroup group = pre.getInteraction();
         if (group == null)
             group = WeaponStats.getSweepInfo(stack, e, pre.getMoveState(), false, h);
         PlayInteractionEvent.Interaction interaction = new PlayInteractionEvent.Interaction(e, h, stack, pre.getMoveState(), group);
-        MinecraftForge.EVENT_BUS.post(interaction);
+        NeoForge.EVENT_BUS.post(interaction);
         if (interaction.getOriginalState() == WeaponStats.AttackState.AERIAL) {
             AerialModeData.getCap(e).setAerialMode(true);
         }
@@ -449,7 +449,7 @@ public class CombatUtils {
                 if (ignore != null && damageBonus <= 0)
                     attack(e, ignore, h == InteractionHand.OFF_HAND);
                 //apply instantaneous damage multiplier
-                SkillUtils.modifyAttribute(e, Attributes.ATTACK_DAMAGE, main, damageBonus, AttributeModifier.Operation.MULTIPLY_TOTAL);
+                SkillUtils.modifyAttribute(e, Attributes.ATTACK_DAMAGE, main, damageBonus, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
                 //duplicate the above to make the base attack stronger if the swing is stronger than usual
                 if (ignore != null && damageBonus > 0)
                     attack(e, ignore, h == InteractionHand.OFF_HAND);
@@ -464,7 +464,7 @@ public class CombatUtils {
                     ChargingData.getCap(p).alterSpeed(stack, use.getUseSpeed());
                     if (stack.use(e.level(), p, h).getResult() == InteractionResult.CONSUME)
                         p.startUsingItem(h);
-                    CombatChannel.INSTANCE.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p), new UpdateChargingPacket(p.getId(), stack, use.getUseSpeed()));
+                    PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new UpdateChargingPacket(p.getId(), stack, use.getUseSpeed()));
                 }
             }
             if (info instanceof Animation anim) {
@@ -505,7 +505,7 @@ public class CombatUtils {
             WeaponStats.info_override = null;
         }
         PlayInteractionEvent.Post p =new PlayInteractionEvent.Post(e, h, stack, type, group);
-        MinecraftForge.EVENT_BUS.post(p);
+        NeoForge.EVENT_BUS.post(p);
         setHandCooldown(e, h, (float) p.getCooldown(), true);
         return true;
     }
@@ -535,7 +535,7 @@ public class CombatUtils {
         SweepAttack.SWEEPTYPE prevtype = type;
 
         BasicSweepEvent sre = new BasicSweepEvent(e, h, e.getMainHandItem(), type, base, scaling);
-        MinecraftForge.EVENT_BUS.post(sre);
+        NeoForge.EVENT_BUS.post(sre);
         if (!CombatData.getCap(e).alreadyProc("sweepState"))
             CombatUtils.updateNormalAttackStatus(e);
         base = sre.getBase();
@@ -565,8 +565,8 @@ public class CombatUtils {
             }
             return;
         }
-        if (e.getMainHandItem().getCapability(CombatManipulator.CAP).isPresent())
-            radius = e.getMainHandItem().getCapability(CombatManipulator.CAP).resolve().get().sweepArea(e, e.getMainHandItem());
+        if (CombatManipulator.getCap(e.getMainHandItem()).isPresent())
+            radius = CombatManipulator.getCap(e.getMainHandItem()).get().sweepArea(e, e.getMainHandItem());
 
 
         double charge = Math.max(CombatUtils.getCooledAttackStrength(e, InteractionHand.MAIN_HAND, 0.5f), CombatData.getCap(e).getProc("swing"));
@@ -730,11 +730,11 @@ public class CombatUtils {
             //prioritize mobs for knockback
             if (le instanceof Player) {
                 MobilityUtils.knockBack(defender, le, strength, true, false);
-                EffectUtils.attemptAddPot(defender, EffectUtils.stackPot(defender, new MobEffectInstance(FootworkEffects.COUNTERSTRIKE.get(), 200, 0), EffectUtils.StackingMethod.MAX_DURATION), true);
+                EffectUtils.attemptAddPot(defender, EffectUtils.stackPot(defender, new MobEffectInstance(FootworkEffects.COUNTERSTRIKE, 200, 0), EffectUtils.StackingMethod.MAX_DURATION), true);
             } else {
                 ((LivingEntityAccessors) (defender)).callBlockUsingShield(le);
                 MobilityUtils.knockBack(le, defender, strength, true, false);
-                EffectUtils.attemptAddPot(le, EffectUtils.stackPot(le, new MobEffectInstance(FootworkEffects.COUNTERSTRIKE.get(), 200, 0), EffectUtils.StackingMethod.MAX_DURATION), true);
+                EffectUtils.attemptAddPot(le, EffectUtils.stackPot(le, new MobEffectInstance(FootworkEffects.COUNTERSTRIKE, 200, 0), EffectUtils.StackingMethod.MAX_DURATION), true);
             }
         }
 
@@ -751,10 +751,10 @@ public class CombatUtils {
                 defender.startUsingItem(hand);
             }
             ItemStack finalDefend = defend;
-            defend.getCapability(CombatManipulator.CAP).ifPresent((i) -> i.onBlock(defender, attacker, finalDefend, amount));
+            CombatManipulator.getCap(defend).ifPresent((i) -> i.onBlock(defender, attacker, finalDefend, amount));
             InteractionHand other = hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
             ItemStack finalDefend1 = defender.getItemInHand(other);
-            finalDefend1.getCapability(CombatManipulator.CAP).ifPresent((i) -> i.onOtherHandBlock(defender, attacker, finalDefend1, amount));
+            CombatManipulator.getCap(finalDefend1).ifPresent((i) -> i.onOtherHandBlock(defender, attacker, finalDefend1, amount));
         }
     }
 
@@ -842,7 +842,7 @@ public class CombatUtils {
                 s.sendParticles(new DustParticleOptions(ParticleUtils.gravel, 1), x + cos, y + 0.7, z + sin, 0, 0, 0, 0.0D, 0);
             }
 
-        float retaliatePosture = 5 * (float) defender.getAttributeValue(WarAttributes.PARRY.get());
+        float retaliatePosture = 5 * (float) defender.getAttributeValue(WarAttributes.PARRY);
 //        retaliatePosture += cap.getRally();
 //        damage += cap.getRally();
 //        cap.setRally(0);
@@ -861,7 +861,7 @@ public class CombatUtils {
             }
 
             for (Entity t : defender.level().getEntities(defender, defender.getBoundingBox().inflate(radius), (a -> !TargetingUtils.isAlly(a, defender)))) {
-                float strength = 1.1f * (float) defender.getAttributeValue(WarAttributes.PARRY.get());
+                float strength = 1.1f * (float) defender.getAttributeValue(WarAttributes.PARRY);
                 if (t instanceof LivingEntity e && e != attacker) {
                     CombatData.getCap(e).consumePosture(defender, retaliatePosture, ICombatCapability.BreachLevel.NO);
                     CombatData.getCap(e).recordDamage(damage);
@@ -878,10 +878,10 @@ public class CombatUtils {
         if (defend != null) {
             ItemStack finalDefend = defend;
             float finalAmount = amount;
-            defend.getCapability(CombatManipulator.CAP).ifPresent((i) -> i.onParry(defender, attacker, finalDefend, finalAmount));
+            CombatManipulator.getCap(defend).ifPresent((i) -> i.onParry(defender, attacker, finalDefend, finalAmount));
             InteractionHand other = defender.getMainHandItem() == defend ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
             ItemStack finalDefend1 = defender.getItemInHand(other);
-            finalDefend1.getCapability(CombatManipulator.CAP).ifPresent((i) -> i.onOtherHandParry(defender, attacker, finalDefend1, finalAmount));
+            CombatManipulator.getCap(finalDefend1).ifPresent((i) -> i.onOtherHandParry(defender, attacker, finalDefend1, finalAmount));
         }
     }
 
@@ -897,9 +897,9 @@ public class CombatUtils {
             StylishData.getCap(kicker).addCombo(0.1f, "wardance.combo.kick" + breach);
             //send event
             final CombatDamageSource sauce = new CombatDamageSource(kicker).setPostureDamage(0).setDamageTyping(FootworkDamageArchetype.PHYSICAL).setDamageDealer(null).flagBreach(breach).setProcAttackEffects(true);
-            final float dmg = (float) kicker.getAttributeValue(WarAttributes.KICK_DAMAGE.get());
+            final float dmg = (float) kicker.getAttributeValue(WarAttributes.KICK_DAMAGE);
             KickEvent ke = new KickEvent(kicker, sauce, targetEntity, dmg, 12);
-            MinecraftForge.EVENT_BUS.post(ke);
+            NeoForge.EVENT_BUS.post(ke);
             if (ke.isCanceled()) return;
             CombatData.getCap(target).consumePosture(kicker, ke.getPostureDamage(), 0.5f, breach);
             ParticleUtils.playBonkParticle(kicker.level(), kicker.getEyePosition().add(kicker.getLookAngle().scale(Math.sqrt(GeneralUtils.getDistSqCompensated(kicker, target)))), 1, 0, 8, Color.WHITE);

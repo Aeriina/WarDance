@@ -1,18 +1,35 @@
 package jackiecrazy.wardance.networking.combat;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+
+import jackiecrazy.wardance.WarDance;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.handling.IPayloadHandler;
 
 import jackiecrazy.wardance.config.weapon.WeaponStats;
 import jackiecrazy.wardance.utils.CombatUtils;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraftforge.common.ForgeMod;
-import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-public class HeavyPacket {
+public class HeavyPacket implements CustomPacketPayload {
+    public static final Type<HeavyPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "heavy_packet"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, HeavyPacket> STREAM_CODEC = StreamCodec.of(
+            (buf, pkt) -> new Encoder().accept(pkt, buf),
+            buf -> new Decoder().apply(buf)
+    );
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
     boolean main;
     WeaponStats.AttackState state;
     /*
@@ -67,19 +84,18 @@ public class HeavyPacket {
         }
     }
 
-    public static class Handler implements BiConsumer<HeavyPacket, Supplier<NetworkEvent.Context>> {
+    public static class Handler implements IPayloadHandler<HeavyPacket> {
 
         @Override
-        public void accept(HeavyPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
-            contextSupplier.get().enqueueWork(() -> {
-                ServerPlayer sender = contextSupplier.get().getSender();
+        public void handle(HeavyPacket packet, IPayloadContext contextSupplier) {
+            contextSupplier.enqueueWork(() -> {
+                ServerPlayer sender = (ServerPlayer) contextSupplier.player();
                 InteractionHand h = packet.main ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
                 if (sender == null) return;
                 CombatUtils.setAttackType(sender, packet.state);
-                CombatUtils.processWeaponInteraction(sender, null, h, sender.getAttributeValue(ForgeMod.ENTITY_REACH.get()));
+                CombatUtils.processWeaponInteraction(sender, null, h, sender.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE));
                 //CombatUtils.scheduleFinisher(sender, h, WeaponStats.AttackState.STANDING);
             });
-            contextSupplier.get().setPacketHandled(true);
         }
     }
 }

@@ -1,11 +1,12 @@
 package jackiecrazy.wardance.utils;
+import net.neoforged.neoforge.common.util.TriState;
 
 import jackiecrazy.footwork.api.CombatDamageSource;
 import jackiecrazy.footwork.api.FootworkDamageArchetype;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraftforge.event.entity.player.CriticalHitEvent;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
+import net.neoforged.bus.api.Event;
 
 public class DamageUtils {
     public static boolean isMeleeAttack(DamageSource s) {
@@ -37,6 +38,6 @@ public class DamageUtils {
     }
 
     public static boolean isCrit(CriticalHitEvent e) {
-        return e.getResult() == Event.Result.ALLOW || (e.getResult() == Event.Result.DEFAULT && e.isVanillaCritical());
+        return e.isCriticalHit();
     }
 }

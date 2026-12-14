@@ -9,8 +9,8 @@ import jackiecrazy.wardance.skill.SkillArchetype;
 import jackiecrazy.wardance.skill.SkillData;
 import jackiecrazy.wardance.utils.SkillUtils;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -31,7 +31,7 @@ public class Recovery extends Skill {
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, @Nullable LivingEntity target) {
-        if (procPoint instanceof ConsumePostureEvent && procPoint.getPhase() == EventPriority.HIGHEST) {
+        if (procPoint instanceof ConsumePostureEvent && Skill.getPhase(procPoint) == EventPriority.HIGHEST) {
             if (CombatData.getCap(caster).getPosture() < CombatData.getCap(caster).getMaxPosture() * 0.25 * SkillUtils.getSkillEffectiveness(caster))
                 ((ConsumePostureEvent) procPoint).setResetCooldown(false);
         }

@@ -18,18 +18,19 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 
 import javax.annotation.Nonnull;
 import java.util.HashSet;
 import java.util.UUID;
 
-@Mod.EventBusSubscriber(modid = WarDance.MODID)
+@EventBusSubscriber(modid = WarDance.MODID)
 public class CrownChampion extends Skill {
     /*
 vengeful might: 10% damage taken converted to might; highlight enemies that successfully damage you, and deal more damage to marked targets
@@ -41,7 +42,7 @@ elemental might: +1 burn/snowball/poison/drown damage to targets you have attack
     private final HashSet<String> tag = makeTag("passive", ProcPoints.change_might);
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void hurt(LivingDamageEvent e) {
+    public static void hurt(LivingDamageEvent.Pre e) {
         Entity ent = e.getSource().getEntity();
         LivingEntity uke = e.getEntity();
         if (ent instanceof LivingEntity seme) {
@@ -50,15 +51,15 @@ elemental might: +1 burn/snowball/poison/drown damage to targets you have attack
                 if (CasterData.getCap(p).getEquippedSkills().contains(venge) && TargetingUtils.isAlly(p, uke) && !TargetingUtils.isAlly(p, seme) && p.distanceToSqr(uke) < 100) {
                     seme.addEffect(new MobEffectInstance(MobEffects.GLOWING, 100));
                     SkillData apply = Marks.getCap(seme).getActiveMark(venge).orElse(new SkillData(venge, 0));
-                    apply.addArbitraryFloat(e.getAmount() * SkillUtils.getSkillEffectiveness(p));
+                    apply.addArbitraryFloat(e.getNewDamage() * SkillUtils.getSkillEffectiveness(p));
                     Marks.getCap(seme).mark(apply);
                 }
             if (CasterData.getCap(seme).getEquippedSkills().contains(venge) && Marks.getCap(uke).isMarked(venge)) {
                 Marks.getCap(uke).getActiveMark(venge).ifPresent(a -> {
-                    final float amnt = Math.min(e.getAmount(), a.getArbitraryFloat()) * SkillUtils.getSkillEffectiveness(seme);
+                    final float amnt = Math.min(e.getNewDamage(), a.getArbitraryFloat()) * SkillUtils.getSkillEffectiveness(seme);
                     StylishData.getCap(seme).addAdrenaline(amnt / 25);
-                    e.setAmount(e.getAmount() + amnt);
-                    a.addArbitraryFloat(-e.getAmount());
+                    e.setNewDamage(e.getNewDamage() + amnt);
+                    a.addArbitraryFloat(-e.getNewDamage());
                     if (a.getArbitraryFloat() < 0) a.setDuration(-10);
                 });
             }
@@ -101,20 +102,20 @@ elemental might: +1 burn/snowball/poison/drown damage to targets you have attack
 
     @Override
     public void onUnequip(LivingEntity caster, SkillData stats) {
-        caster.getAttribute(Attributes.ATTACK_DAMAGE).removeModifier(MULT);
-        caster.getAttribute(Attributes.MOVEMENT_SPEED).removeModifier(MULT);
+        caster.getAttribute(Attributes.ATTACK_DAMAGE).removeModifier(SkillUtils.uuidToId(MULT));
+        caster.getAttribute(Attributes.MOVEMENT_SPEED).removeModifier(SkillUtils.uuidToId(MULT));
     }
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
         float might = StylishData.getCap(caster).getAdrenaline();
-        if (procPoint instanceof LivingAttackEvent && procPoint.getPhase() == EventPriority.LOWEST) {
+        if (procPoint instanceof LivingIncomingDamageEvent && Skill.getPhase(procPoint) == EventPriority.LOWEST) {
              float amount = 0.15f * might * SkillUtils.getSkillEffectiveness(caster);
             // amount=0;
-            SkillUtils.modifyAttribute(caster, Attributes.ATTACK_DAMAGE, MULT, amount, AttributeModifier.Operation.MULTIPLY_BASE);
+            SkillUtils.modifyAttribute(caster, Attributes.ATTACK_DAMAGE, MULT, amount, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
             stats.setArbitraryFloat(amount);
         }
-        if (procPoint instanceof GainAdrenalineEvent gme && procPoint.getPhase() == EventPriority.HIGHEST) {
+        if (procPoint instanceof GainAdrenalineEvent gme && Skill.getPhase(procPoint) == EventPriority.HIGHEST) {
             float missingMight = (1 - might) - 1 + SkillUtils.getSkillEffectiveness(caster);
             stats.setDuration(missingMight);
             gme.setQuantity(gme.getQuantity() * (1 + missingMight * .15f));
@@ -139,14 +140,14 @@ elemental might: +1 burn/snowball/poison/drown damage to targets you have attack
 
         @Override
         public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, LivingEntity target) {
-            if (procPoint instanceof AttackAdrenalineEvent && procPoint.getPhase() == EventPriority.HIGHEST && StealthUtils.INSTANCE.getAwareness(caster, target).equals(StealthUtils.Awareness.UNAWARE))
+            if (procPoint instanceof AttackAdrenalineEvent && Skill.getPhase(procPoint) == EventPriority.HIGHEST && StealthUtils.INSTANCE.getAwareness(caster, target).equals(StealthUtils.Awareness.UNAWARE))
                 ((AttackAdrenalineEvent) procPoint).setQuantity(((AttackAdrenalineEvent) procPoint).getQuantity() + 0.25f);
         }
 
         @Override
         public boolean equippedTick(LivingEntity caster, SkillData stats) {
             float might = StylishData.getCap(caster).getAdrenaline();
-            SkillUtils.modifyAttribute(caster, Attributes.MOVEMENT_SPEED, MULT, 0.06f * might, AttributeModifier.Operation.MULTIPLY_BASE);
+            SkillUtils.modifyAttribute(caster, Attributes.MOVEMENT_SPEED, MULT, 0.06f * might, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
             return super.equippedTick(caster, stats);
         }
 
@@ -181,7 +182,7 @@ elemental might: +1 burn/snowball/poison/drown damage to targets you have attack
 
         @Override
         public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData pd, LivingEntity target) {
-            if (procPoint instanceof final GainAdrenalineEvent gme && procPoint.getPhase() == EventPriority.HIGHEST) {
+            if (procPoint instanceof final GainAdrenalineEvent gme && Skill.getPhase(procPoint) == EventPriority.HIGHEST) {
                 gme.setQuantity(gme.getQuantity() * 1.5f);
                 pd.addArbitraryFloat(gme.getQuantity() * SkillUtils.getSkillEffectiveness(caster));
                 if (pd.getArbitraryFloat() > 2) {

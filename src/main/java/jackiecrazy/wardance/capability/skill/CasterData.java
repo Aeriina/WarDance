@@ -1,49 +1,40 @@
 package jackiecrazy.wardance.capability.skill;
 
-import net.minecraft.core.Direction;
+import jackiecrazy.wardance.WarDance;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.CapabilityManager;
-import net.minecraftforge.common.capabilities.CapabilityToken;
-import net.minecraftforge.common.capabilities.ICapabilitySerializable;
-import net.minecraftforge.common.util.LazyOptional;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.attachment.IAttachmentHolder;
+import net.neoforged.neoforge.attachment.IAttachmentSerializer;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
-import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-public class CasterData implements ICapabilitySerializable<CompoundTag> {
-    public static Capability<ISkillCapability> CAP = CapabilityManager.get(new CapabilityToken<>() {
-    });
-    private static ISkillCapability OHNO = new DummySkillCap();
-    protected final ISkillCapability instance;
+public class CasterData {
+    private static final ISkillCapability OHNO = new DummySkillCap();
 
-    public CasterData() {
-        this(new DummySkillCap());
-    }
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<ISkillCapability>> ATTACHMENT =
+            WarDance.ATTACHMENTS.register("caster_data", () ->
+                    AttachmentType.<ISkillCapability>builder(holder ->
+                                    holder instanceof LivingEntity le ? new SkillCapability(le) : new DummySkillCap())
+                            .serialize(new IAttachmentSerializer<CompoundTag, ISkillCapability>() {
+                                @Override
+                                public ISkillCapability read(IAttachmentHolder holder, CompoundTag tag, HolderLookup.Provider provider) {
+                                    ISkillCapability cap = holder instanceof LivingEntity le ? new SkillCapability(le) : new DummySkillCap();
+                                    cap.read(tag);
+                                    return cap;
+                                }
 
-    public CasterData(ISkillCapability cap) {
-        instance = cap;
-    }
+                                @Override
+                                public @Nullable CompoundTag write(ISkillCapability attachment, HolderLookup.Provider provider) {
+                                    return attachment.write();
+                                }
+                            })
+                            .build());
 
     public static ISkillCapability getCap(LivingEntity le) {
         if (le == null) return OHNO;
-        return le.getCapability(CAP).orElse(OHNO);//.orElseThrow(() -> new IllegalArgumentException("attempted to find a nonexistent capability"));
-    }
-
-    @Nonnull
-    @Override
-    public <T> LazyOptional<T> getCapability(@Nonnull Capability<T> cap, @Nullable Direction side) {
-        return CAP.orEmpty(cap, LazyOptional.of(() -> instance));
-    }
-
-    @Override
-    public CompoundTag serializeNBT() {
-        return instance.write();
-    }
-
-    @Override
-    public void deserializeNBT(CompoundTag nbt) {
-        instance.read(nbt);
+        return le.getData(ATTACHMENT);
     }
 }

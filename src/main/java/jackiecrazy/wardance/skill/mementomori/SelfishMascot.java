@@ -16,7 +16,7 @@ import java.util.UUID;
 
 public class SelfishMascot extends Skill {
     private static final UUID uid = UUID.fromString("CC5AF142-2BD2-4215-B636-2605AED11727");//this is the same as the unluck effect
-    private static final AttributeModifier unluck = new AttributeModifier(uid, "selfish mascot", -1, AttributeModifier.Operation.MULTIPLY_TOTAL);//this is the same as the unluck effect
+    private static final AttributeModifier unluck = new AttributeModifier(SkillUtils.uuidToId(uid), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);//this is the same as the unluck effect
 
 
     @Override
@@ -46,12 +46,12 @@ public class SelfishMascot extends Skill {
                     stats.flagCondition(true);
                     //absorb luck in a really weird and funky way
                     e.addEffect(new MobEffectInstance(MobEffects.UNLUCK, 60));
-                    e.getAttribute(Attributes.LUCK).removeModifier(uid);
+                    e.getAttribute(Attributes.LUCK).removeModifier(SkillUtils.uuidToId(uid));
                     stacks += e.getAttributeValue(Attributes.LUCK);
                     if(stacks>=20)
                         completeChallenge(caster);
                     e.getAttribute(Attributes.LUCK).addPermanentModifier(unluck);
-                    SkillUtils.modifyAttribute(caster, Attributes.LUCK, uid, stacks * SkillUtils.getSkillEffectiveness(caster), AttributeModifier.Operation.ADDITION);
+                    SkillUtils.modifyAttribute(caster, Attributes.LUCK, uid, stacks * SkillUtils.getSkillEffectiveness(caster), AttributeModifier.Operation.ADD_VALUE);
                 }
             }
         }
@@ -60,7 +60,7 @@ public class SelfishMascot extends Skill {
 
     @Override
     public void onUnequip(LivingEntity caster, SkillData stats) {
-        caster.getAttribute(Attributes.LUCK).removeModifier(uid);
+        caster.getAttribute(Attributes.LUCK).removeModifier(SkillUtils.uuidToId(uid));
     }
 
     @Override

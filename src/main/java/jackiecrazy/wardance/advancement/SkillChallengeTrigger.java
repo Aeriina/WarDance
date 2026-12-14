@@ -1,53 +1,45 @@
 package jackiecrazy.wardance.advancement;
 
-import com.google.gson.JsonObject;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import jackiecrazy.wardance.WarDance;
 import jackiecrazy.wardance.skill.Skill;
 import jackiecrazy.wardance.skill.SkillData;
-import net.minecraft.advancements.critereon.*;
+import net.minecraft.advancements.Criterion;
+import net.minecraft.advancements.critereon.ContextAwarePredicate;
+import net.minecraft.advancements.critereon.EntityPredicate;
+import net.minecraft.advancements.critereon.SimpleCriterionTrigger;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
-import javax.annotation.Nonnull;
+import java.util.Optional;
 
 public class SkillChallengeTrigger extends SimpleCriterionTrigger<SkillChallengeTrigger.TriggerInstance> {
-    static final ResourceLocation ID = new ResourceLocation(WarDance.MODID, "skill_challenge");
+    static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "skill_challenge");
 
-    public ResourceLocation getId() {
-        return ID;
-    }
-
-    @Nonnull
-    public TriggerInstance createInstance(JsonObject obj, @Nonnull ContextAwarePredicate entity, DeserializationContext ctx) {
-        SkillPredicate skill = SkillPredicate.fromJson(obj.get("skilldata"));
-        return new TriggerInstance(entity, skill);
+    @Override
+    public Codec<TriggerInstance> codec() {
+        return TriggerInstance.CODEC;
     }
 
     public void trigger(ServerPlayer player, SkillData sd) {
         this.trigger(player, (pred) -> pred.matches(sd));
     }
 
-    public static class TriggerInstance extends AbstractCriterionTriggerInstance {
-        private final SkillPredicate data;
+    public record TriggerInstance(Optional<ContextAwarePredicate> player, SkillPredicate data)
+            implements SimpleCriterionTrigger.SimpleInstance {
 
-        public TriggerInstance(ContextAwarePredicate cap, SkillPredicate skilldata) {
-            super(SkillChallengeTrigger.ID, cap);
-            data = skilldata;
-        }
+        public static final Codec<TriggerInstance> CODEC = RecordCodecBuilder.create(inst -> inst.group(
+                EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player").forGetter(TriggerInstance::player),
+                SkillPredicate.CODEC.optionalFieldOf("skilldata", SkillPredicate.ANY).forGetter(TriggerInstance::data)
+        ).apply(inst, TriggerInstance::new));
 
         public boolean matches(SkillData dt) {
             return this.data.matches(dt);
         }
 
-        public static TriggerInstance skill(Skill s) {
-            return new TriggerInstance(ContextAwarePredicate.ANY, new SkillPredicate(s));
-        }
-
-        @Nonnull
-        public JsonObject serializeToJson(@Nonnull SerializationContext obj) {
-            JsonObject jsonobject = super.serializeToJson(obj);
-            jsonobject.add("skilldata", data.serializeToJson());
-            return jsonobject;
+        public static Criterion<TriggerInstance> skill(Skill s) {
+            return WarAdvancements.CHALLENGE_ONLY.createCriterion(new TriggerInstance(Optional.empty(), new SkillPredicate(s)));
         }
     }
 }

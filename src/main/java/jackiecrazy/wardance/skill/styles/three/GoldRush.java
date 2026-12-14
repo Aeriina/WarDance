@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.skill.styles.three;
+import jackiecrazy.wardance.skill.Skill;
 
 import jackiecrazy.footwork.event.GainAdrenalineEvent;
 import jackiecrazy.wardance.WarDance;
@@ -9,20 +10,21 @@ import jackiecrazy.wardance.skill.styles.ColorRestrictionStyle;
 import jackiecrazy.wardance.utils.SkillUtils;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LootingLevelEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.enchanting.EnchantedEntityLootEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 
-@Mod.EventBusSubscriber(modid = WarDance.MODID)
+@EventBusSubscriber(modid = WarDance.MODID)
 
 public class GoldRush extends ColorRestrictionStyle {
-    private static final AttributeModifier luck = new AttributeModifier(UUID.fromString("77723885-afb9-4937-9c02-612ee5b6135a"), "frost fang bonus", 2, AttributeModifier.Operation.ADDITION);
+    private static final AttributeModifier luck = new AttributeModifier(SkillUtils.uuidToId(UUID.fromString("77723885-afb9-4937-9c02-612ee5b6135a")), 2, AttributeModifier.Operation.ADD_VALUE);
 
     public GoldRush() {
         super(3, false, SkillColors.gold);
@@ -42,7 +44,7 @@ public class GoldRush extends ColorRestrictionStyle {
     }
 
     @SubscribeEvent()
-    public static void loot(LootingLevelEvent e) {
+    public static void loot(EnchantedEntityLootEvent e) {
         //phat loot
 //        if (e.getDamageSource() != null && e.getDamageSource().getEntity() instanceof LivingEntity attacker)
 //            Marks.getCap(attacker).getActiveMark(WarSkills.GOLD_RUSH.get()).ifPresent(a -> {
@@ -55,7 +57,7 @@ public class GoldRush extends ColorRestrictionStyle {
 //                    lvl++;
 //                if (a.getArbitraryFloat() >= 1)
 //                    lvl++;
-//                e.setLootingLevel(e.getLootingLevel() + lvl);
+//                e.setEnchantmentLevel(e.getEnchantmentLevel() + lvl);
 //            });
     }
 
@@ -77,7 +79,7 @@ public class GoldRush extends ColorRestrictionStyle {
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData pd, LivingEntity target) {
-        if (procPoint.getPhase() != EventPriority.LOWEST) return;
+        if (Skill.getPhase(procPoint) != EventPriority.LOWEST) return;
         if (procPoint instanceof final GainAdrenalineEvent gme) {
             pd.addArbitraryFloat(gme.getQuantity() * SkillUtils.getSkillEffectiveness(caster));
             if (pd.getArbitraryFloat() > 1) {

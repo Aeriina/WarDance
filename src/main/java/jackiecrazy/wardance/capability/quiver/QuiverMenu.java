@@ -5,14 +5,16 @@ import jackiecrazy.wardance.registries.WarContainers;
 import jackiecrazy.wardance.config.weapon.WeaponStats;
 import jackiecrazy.wardance.networking.CombatChannel;
 import jackiecrazy.wardance.networking.sync.SyncQuiverPacket;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.SlotItemHandler;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.SlotItemHandler;
 
 public class QuiverMenu extends AbstractContainerMenu {
 
@@ -29,8 +31,7 @@ public class QuiverMenu extends AbstractContainerMenu {
     public QuiverMenu(int containerId, Inventory playerInventory, QuiverData cap) {
         super(WarContainers.QUIVER_MENU.get(), containerId);
         this.player = playerInventory.player;
-        this.capability = (cap != null) ? cap :
-                player.getCapability(QuiverData.QUIVER_CAP).orElse(new QuiverData());
+        this.capability = (cap != null) ? cap : QuiverData.getData(player);
 
         int maxVisibleColumns = getMaxVisibleColumns();
 
@@ -97,10 +98,7 @@ public class QuiverMenu extends AbstractContainerMenu {
 
     private void syncToClient() {
         if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
-            CombatChannel.INSTANCE.send(
-                    net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> sp),
-                    new SyncQuiverPacket(capability.serializeNBT())
-            );
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, new SyncQuiverPacket(sp));
         }
     }
 
@@ -158,15 +156,19 @@ public class QuiverMenu extends AbstractContainerMenu {
             Slot s = getSlot(slotId);
             if (s.getItem().getMaxStackSize() == 1) {
                 ItemStack stack = s.getItem();
-                stack.getOrCreateTag().putInt("quiverColorIndex", slotId/QuiverData.SLOTS_PER_QUIVER);
-                stack.getOrCreateTag().putInt("quiverSlotIndex", slotId%QuiverData.SLOTS_PER_QUIVER);
+                CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+                    tag.putInt("quiverColorIndex", slotId / QuiverData.SLOTS_PER_QUIVER);
+                    tag.putInt("quiverSlotIndex", slotId % QuiverData.SLOTS_PER_QUIVER);
+                });
             }
-        }else{
+        } else {
             Slot s = getSlot(slotId);
             if (s.getItem().getMaxStackSize() == 1) {
                 ItemStack stack = s.getItem();
-                stack.getOrCreateTag().remove("quiverColorIndex");
-                stack.getOrCreateTag().remove("quiverSlotIndex");
+                CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+                    tag.remove("quiverColorIndex");
+                    tag.remove("quiverSlotIndex");
+                });
             }
         }
         if (!player.level().isClientSide) {

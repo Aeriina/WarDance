@@ -12,7 +12,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.lang.ref.WeakReference;
 import java.util.*;
@@ -134,9 +134,9 @@ public class Mark implements IMark {
         final LivingEntity ticker = dude.get();
         if (ticker == null) return;
         if (ticker instanceof ServerPlayer) {
-            CombatChannel.INSTANCE.send(PacketDistributor.PLAYER.with(() -> (ServerPlayer) ticker), new UpdateMarkPacket(ticker.getId(), this.write()));
+            PacketDistributor.sendToPlayer((ServerPlayer) ticker, new UpdateMarkPacket(ticker.getId(), this.write()));
         }
-        CombatChannel.INSTANCE.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> ticker), new UpdateMarkPacket(ticker.getId(), this.write()));
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(ticker, new UpdateMarkPacket(ticker.getId(), this.write()));
         sync = false;
     }
 }

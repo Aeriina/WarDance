@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.client;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import jackiecrazy.footwork.capability.resources.CombatData;
@@ -33,20 +34,21 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.InputEvent;
-import net.minecraftforge.client.settings.IKeyConflictContext;
-import net.minecraftforge.client.settings.KeyConflictContext;
-import net.minecraftforge.client.settings.KeyModifier;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.settings.IKeyConflictContext;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import net.neoforged.neoforge.client.settings.KeyModifier;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
 
-@Mod.EventBusSubscriber(value = Dist.CLIENT, modid = WarDance.MODID)
+@EventBusSubscriber(value = Dist.CLIENT, modid = WarDance.MODID)
 public class Keybinds {
     public static final IKeyConflictContext IN_COMBAT = new IKeyConflictContext() {
 
@@ -81,7 +83,12 @@ public class Keybinds {
     private static int chargeYankTime = 0;
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void handleInputEvent(InputEvent event) {
+    public static void handleKeyInput(InputEvent.Key event) { handleInput(); }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void handleMouseInput(InputEvent.MouseButton.Post event) { handleInput(); }
+
+    private static void handleInput() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         IStyleCapability itsc = StylishData.getCap(mc.player);
@@ -89,7 +96,7 @@ public class Keybinds {
             ClientEvents.combatTicks = itsc.isCombatMode() ? -999 : Integer.MAX_VALUE;
             mc.player.displayClientMessage(Component.translatable("wardance.combat." + (itsc.isCombatMode() ? "off" : "on")), true);
             itsc.toggleCombatMode(!itsc.isCombatMode());
-            CombatChannel.INSTANCE.sendToServer(new CombatModePacket());
+            PacketDistributor.sendToServer(new CombatModePacket());
         }
         final ISkillCapability skill = CasterData.getCap(mc.player);
         if (CAST.getKeyConflictContext().isActive() && CAST.consumeClick() && mc.player.isAlive()) {
@@ -118,21 +125,21 @@ public class Keybinds {
             }
             AerialModeData.getCap(mc.player).setState(IAerialMode.WallState.STICKY);
             MobilityUtils.attemptDodge(mc.player, side);
-            CombatChannel.INSTANCE.sendToServer(new DodgePacket(side));
+            PacketDistributor.sendToServer(new DodgePacket(side));
         }
         for (int x = 0; x < SKILL.length; x++) {
             if (SKILL[x].getKeyConflictContext().isActive() && SKILL[x].consumeClick())
-                CombatChannel.INSTANCE.sendToServer(new SelectSkillPacket(x));
+                PacketDistributor.sendToServer(new SelectSkillPacket(x));
         }//grapple
         if (Keybinds.GRAPPLE.isDown() && !grappleDown) {
             Player p = mc.player;
             if (FlyingWeaponData.getCap(p).hasGrapple()) {
                 //chargeYankTime++;
                 if(p.isShiftKeyDown()){
-                    CombatChannel.INSTANCE.sendToServer(new UnhookPacket(GrappleAction.YANK));
+                    PacketDistributor.sendToServer(new UnhookPacket(GrappleAction.YANK));
                     FlyingWeaponData.getCap(mc.player).getGrapple().retract(GrappleAction.YANK);
                 }else {
-                    CombatChannel.INSTANCE.sendToServer(new UnhookPacket(GrappleAction.ZIP));
+                    PacketDistributor.sendToServer(new UnhookPacket(GrappleAction.ZIP));
                     FlyingWeaponData.getCap(mc.player).getGrapple().retract(GrappleAction.ZIP);
                     AerialModeData.getCap(mc.player).setState(IAerialMode.WallState.NONE);
                 }
@@ -143,12 +150,12 @@ public class Keybinds {
 //                    destination = ClientEvents.coyoteVector;
 //                }
 
-                CombatChannel.INSTANCE.sendToServer(new GrapplePacket(destination, -1));
+                PacketDistributor.sendToServer(new GrapplePacket(destination, -1));
             }
             grappleDown = true;
         } else if (!Keybinds.GRAPPLE.isDown() && grappleDown) {
             grappleDown = false;
-            //CombatChannel.INSTANCE.sendToServer(new UnhookPacket(GrappleEntity.ACTION.RELEASE));
+            //PacketDistributor.sendToServer(new UnhookPacket(GrappleEntity.ACTION.RELEASE));
             //FlyingWeaponData.getCap(mc.player).getGrapple().retract(GrappleEntity.ACTION.RELEASE);
         }
         if (ALTERNATE_KEY.getKeyConflictContext().isActive() && ALTERNATE_KEY.consumeClick() && mc.player.isAlive()) {
@@ -157,10 +164,10 @@ public class Keybinds {
             //skills
             //this is awful...
             if (skill.getHolsteredSkill() != null && skill.changeSkillState(skill.getHolsteredSkill(), Skill.STATE.ACTIVE)) {
-                CombatChannel.INSTANCE.sendToServer(new EvokeSkillPacket(ClientEvents.coyoteTimeID));
+                PacketDistributor.sendToServer(new EvokeSkillPacket(ClientEvents.coyoteTimeID));
             } else {
                 //kick
-                CombatChannel.INSTANCE.sendToServer(new KickPacket(ClientEvents.coyoteTimeID));
+                PacketDistributor.sendToServer(new KickPacket(ClientEvents.coyoteTimeID));
                 HitResult destination = ProjectileUtil.getHitResultOnViewVector(mc.player, EntitySelector.LIVING_ENTITY_STILL_ALIVE, 3);
                 if (destination.getType() != HitResult.Type.MISS && CombatData.getCap(mc.player).getPosture() >= QiCosts.KICK) {
                     //jump up

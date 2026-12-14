@@ -2,7 +2,6 @@ package jackiecrazy.wardance.entity.skill;
 
 import jackiecrazy.footwork.entity.flyingweapon.FlyingItemEntity;
 import jackiecrazy.footwork.entity.flyingweapon.FlyingWeaponEffect;
-import jackiecrazy.footwork.entity.flyingweapon.FlyingWeaponState;
 import jackiecrazy.footwork.move.ActionSets;
 import jackiecrazy.footwork.move.action.Action;
 import jackiecrazy.footwork.move.motionframe.HitInfo;
@@ -34,7 +33,7 @@ public class BabylonPortal extends FlyingWeaponEntity {
     public BabylonPortal(EntityType<? extends FlyingItemEntity> type,
                          Level level) {
         super(type, level);
-        setState(FlyingWeaponState.FOLLOW);
+        setState(FlyingItemEntity.STATE.FOLLOW);
         setEffect();
         //setEffect();
         setTrailColor(Color.YELLOW);
@@ -78,14 +77,14 @@ public class BabylonPortal extends FlyingWeaponEntity {
         LivingEntity player = getOwner();
         fwe.setOwner(player);
         fwe.moveTo(position());
-        fwe.setState(FlyingWeaponState.THROW_TRACK);
+        fwe.setState(FlyingItemEntity.STATE.THROW_TRACK);
         fwe.setMotionTarget(t);
         fwe.setFake(true).setFlourish(false).setEffect(FlyingWeaponEffect.WEAPON);
         fwe.setPierce(9999).setLodgeEntity(false).setInteractionRange(1);
 
         //fwe.yeet(pos, strength);
         fwe.setInteractionRange(1f);
-        fwe.setEmbedActions(List.of(ActionJsonAdapters.gson.fromJson(ActionSets.moves.get(new ResourceLocation("wardance:expire_10s")), Action[].class)));
+        fwe.setEmbedActions(List.of(ActionJsonAdapters.gson.fromJson(ActionSets.moves.get(ResourceLocation.parse("wardance:expire_10s")), Action[].class)));
         fwe.setHitInfo(BABY).yeet(t.getEyePosition(), 2);
         level().addFreshEntity(fwe);
     }

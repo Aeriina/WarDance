@@ -1,86 +1,101 @@
 package jackiecrazy.wardance.utils;
 
-import jackiecrazy.footwork.api.FootworkAttributes;
 import jackiecrazy.footwork.capability.resources.CombatData;
 import jackiecrazy.footwork.utils.GeneralUtils;
+import jackiecrazy.wardance.WarDance;
 import jackiecrazy.wardance.api.WarAttributes;
 import jackiecrazy.wardance.skill.Skill;
 import jackiecrazy.wardance.skill.SkillData;
+import net.minecraft.core.Holder;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.syncher.EntityDataSerializer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.syncher.EntityDataSerializer;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.ForgeMod;
 
 import javax.annotation.Nullable;
 import java.util.UUID;
 
 public class SkillUtils {
 
-    public static final EntityDataSerializer<Skill> SKILLSERIALIZER = new EntityDataSerializer<Skill>() {
-        public void write(FriendlyByteBuf buf, Skill value) {
-            buf.writeResourceLocation(value.getRegistryName());
-        }
-
-        public Skill read(FriendlyByteBuf buf) {
-            return Skill.getSkill(buf.readResourceLocation());
-        }
-
-        public Skill copy(Skill value) {
-            return value;
-        }
-    };
+    public static final EntityDataSerializer<Skill> SKILLSERIALIZER = EntityDataSerializer.forValueType(
+            StreamCodec.of(
+                    (buf, value) -> buf.writeResourceLocation(value.getRegistryName()),
+                    buf -> Skill.getSkill(buf.readResourceLocation())
+            )
+    );
     public static Entity temp = null;
 
+    public static ResourceLocation uuidToId(UUID id) {
+        return ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "skill_" + id.toString().replace('-', '_'));
+    }
+
     public static void modifyAttribute(LivingEntity caster,
-                                       Attribute a,
+                                       Holder<Attribute> a,
                                        UUID id,
+                                       double amount,
+                                       AttributeModifier.Operation op) {
+        modifyAttribute(caster, a, uuidToId(id), amount, op);
+    }
+
+    public static void modifyAttribute(LivingEntity caster,
+                                       Holder<Attribute> a,
+                                       ResourceLocation id,
                                        double amount,
                                        AttributeModifier.Operation op) {
         final AttributeInstance atr = caster.getAttribute(a);
         if (atr == null) return;
         final AttributeModifier modifier = atr.getModifier(id);
         if (modifier != null) {
-            if (modifier.getAmount() == amount && modifier.getOperation() == op)
+            if (modifier.amount() == amount && modifier.operation() == op)
                 return;//saves operations and prevents race conditions.
         }
         atr.removeModifier(id);
         if (amount != 0) {
-            AttributeModifier am = new AttributeModifier(id, "skill modifier", amount, op);
+            AttributeModifier am = new AttributeModifier(id, amount, op);
             atr.addTransientModifier(am);
         }
     }
 
-    public static void addAttribute(LivingEntity to, Attribute a, AttributeModifier am) {
+    public static void addAttribute(LivingEntity to, Holder<Attribute> a, AttributeModifier am) {
         final AttributeInstance atr = to.getAttribute(a);
-        if (atr == null || (atr.hasModifier(am)&&atr.getModifier(am.getId()).getAmount()==am.getAmount())) return;
-        atr.removeModifier(am.getId());
+        if (atr == null || (atr.hasModifier(am.id()) && atr.getModifier(am.id()).amount() == am.amount())) return;
+        atr.removeModifier(am.id());
         atr.addTransientModifier(am);
     }
 
-    public static boolean hasAttribute(LivingEntity to, Attribute a, AttributeModifier am) {
-        return hasAttribute(to, a, am.getId());
+    public static boolean hasAttribute(LivingEntity to, Holder<Attribute> a, AttributeModifier am) {
+        return hasAttribute(to, a, am.id());
     }
 
-    public static boolean hasAttribute(LivingEntity to, Attribute a, UUID am) {
+    public static boolean hasAttribute(LivingEntity to, Holder<Attribute> a, UUID am) {
+        return hasAttribute(to, a, uuidToId(am));
+    }
+
+    public static boolean hasAttribute(LivingEntity to, Holder<Attribute> a, ResourceLocation am) {
         final AttributeInstance atr = to.getAttribute(a);
         if (atr == null) return false;
         return atr.getModifier(am) != null;
     }
 
-    public static boolean removeAttribute(LivingEntity to, Attribute a, AttributeModifier am) {
-        return removeAttribute(to, a, am.getId());
+    public static boolean removeAttribute(LivingEntity to, Holder<Attribute> a, AttributeModifier am) {
+        return removeAttribute(to, a, am.id());
     }
 
-    public static boolean removeAttribute(LivingEntity to, Attribute a, UUID am) {
+    public static boolean removeAttribute(LivingEntity to, Holder<Attribute> a, UUID am) {
+        return removeAttribute(to, a, uuidToId(am));
+    }
+
+    public static boolean removeAttribute(LivingEntity to, Holder<Attribute> a, ResourceLocation am) {
         final AttributeInstance atr = to.getAttribute(a);
         if (atr == null) return false;
         atr.removeModifier(am);
@@ -104,7 +119,7 @@ public class SkillUtils {
     }
 
     public static LivingEntity aimLiving(LivingEntity caster) {
-        return aimLiving(caster, caster.getAttributeValue(ForgeMod.ENTITY_REACH.get()));
+        return aimLiving(caster, caster.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE));
     }
 
     public static LivingEntity aimLiving(LivingEntity caster, double range) {
@@ -158,7 +173,7 @@ public class SkillUtils {
      */
     public static float getSkillEffectiveness(@Nullable LivingEntity caster) {
         if (caster == null) return 1;
-        return (float) caster.getAttributeValue(WarAttributes.SKILL_EFFECTIVENESS.get());
+        return (float) caster.getAttributeValue(WarAttributes.SKILL_EFFECTIVENESS);
     }
 
     public static void updateTetheringVelocity(LivingEntity moveTowards, LivingEntity toBeMoved, double maxDist) {
@@ -173,6 +188,5 @@ public class SkillUtils {
         }
 
     }
-
 
 }

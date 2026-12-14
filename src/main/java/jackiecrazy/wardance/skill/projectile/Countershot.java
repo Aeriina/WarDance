@@ -7,10 +7,10 @@ import jackiecrazy.wardance.skill.SkillData;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
@@ -38,14 +38,14 @@ public class Countershot extends Skill {
 
     @Override
     public void onProc(LivingEntity caster, Event procPoint, STATE state, SkillData stats, @Nullable LivingEntity target) {
-        if (procPoint instanceof LivingAttackEvent lae && !caster.level().isClientSide() && lae.getPhase() == EventPriority.HIGHEST && lae.getEntity() == caster) {
+        if (procPoint instanceof LivingIncomingDamageEvent lae && !caster.level().isClientSide() && Skill.getPhase(lae) == EventPriority.HIGHEST && lae.getEntity() == caster) {
             if (CombatData.getCap(caster).isDodging() || CombatData.getCap(caster).isIframe()) {
                 if (stats.getState() != STATE.ACTIVE)
                     caster.level().playSound(null, caster.getX(), caster.getY(), caster.getZ(), SoundEvents.PLAYER_ATTACK_NODAMAGE, SoundSource.PLAYERS, 0.25f + WarDance.rand.nextFloat() * 0.5f, 0.75f + WarDance.rand.nextFloat() * 0.5f);
                 activate(caster, 3);
             }
         }
-        if (state == STATE.ACTIVE && procPoint instanceof LivingEntityUseItemEvent.Tick e && e.getPhase() == EventPriority.HIGHEST) {
+        if (state == STATE.ACTIVE && procPoint instanceof LivingEntityUseItemEvent.Tick e && Skill.getPhase(e) == EventPriority.HIGHEST) {
             e.setDuration(e.getDuration() - 1);
         }
     }

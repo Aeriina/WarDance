@@ -20,12 +20,12 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.client.model.renderable.BakedModelRenderable;
+import net.neoforged.neoforge.client.model.renderable.BakedModelRenderable;
 
 import java.awt.*;
 
 public class WarCustomItemRender extends BlockEntityWithoutLevelRenderer {
-    public static final ResourceLocation BASE_SCROLL = new ResourceLocation(WarDance.MODID, "item/scroll");
+    public static final ResourceLocation BASE_SCROLL = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "item/scroll");
     public static final WarCustomItemRender INSTANCE = new WarCustomItemRender(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
     private static BakedModelRenderable base = null;
 
@@ -41,11 +41,13 @@ public class WarCustomItemRender extends BlockEntityWithoutLevelRenderer {
                 ResourceLocation loc;
                 TextureAtlasSprite tas;
                 Color col;
-                if (stack.getOrCreateTag().contains("style")) {
-                    loc = new ResourceLocation(WarDance.MODID, "skill/categories/" + stack.getOrCreateTag().getString("style"));
-                    col = SkillCategory.fromString(stack.getOrCreateTag().getString("style")).getColor();
+                net.minecraft.world.item.component.CustomData cd = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+                if (cd != null && cd.copyTag().contains("style")) {
+                    String styleName = cd.copyTag().getString("style");
+                    loc = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "skill/categories/" + styleName);
+                    col = SkillCategory.fromString(styleName).getColor();
                 } else {
-                    loc = new ResourceLocation(DummyItem.getSkill(stack).icon().toString().replace("textures/", "").replace(".png", ""));
+                    loc = ResourceLocation.parse(DummyItem.getSkill(stack).icon().toString().replace("textures/", "").replace(".png", ""));
                     col = DummyItem.getSkill(stack).getColor();
                 }
                 tas = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(loc);
@@ -54,10 +56,10 @@ public class WarCustomItemRender extends BlockEntityWithoutLevelRenderer {
                 final float u1 = tas.getU1();
                 final float v1 = tas.getV0();
                 final float v0 = tas.getV1();
-                consumer.vertex(pose.last().pose(), 0, 1, 0).color(col.getRed(), col.getGreen(), col.getBlue(), col.getAlpha()).uv(u0, v1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.last().normal(), 0, 0, 1).endVertex();
-                consumer.vertex(pose.last().pose(), 0, 0, 0).color(col.getRed(), col.getGreen(), col.getBlue(), col.getAlpha()).uv(u0, v0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.last().normal(), 0, 0, 1).endVertex();
-                consumer.vertex(pose.last().pose(), 1, 0, 0).color(col.getRed(), col.getGreen(), col.getBlue(), col.getAlpha()).uv(u1, v0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.last().normal(), 0, 0, 1).endVertex();
-                consumer.vertex(pose.last().pose(), 1, 1, 0).color(col.getRed(), col.getGreen(), col.getBlue(), col.getAlpha()).uv(u1, v1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.last().normal(), 0, 0, 1).endVertex();
+                consumer.addVertex(pose.last().pose(), 0, 1, 0).setColor(col.getRed(), col.getGreen(), col.getBlue(), col.getAlpha()).setUv(u0, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose.last(), 0, 0, 1);
+                consumer.addVertex(pose.last().pose(), 0, 0, 0).setColor(col.getRed(), col.getGreen(), col.getBlue(), col.getAlpha()).setUv(u0, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose.last(), 0, 0, 1);
+                consumer.addVertex(pose.last().pose(), 1, 0, 0).setColor(col.getRed(), col.getGreen(), col.getBlue(), col.getAlpha()).setUv(u1, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose.last(), 0, 0, 1);
+                consumer.addVertex(pose.last().pose(), 1, 1, 0).setColor(col.getRed(), col.getGreen(), col.getBlue(), col.getAlpha()).setUv(u1, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose.last(), 0, 0, 1);
                 pose.popPose();
             }
 //            if(stack.is(WarItems.SCROLL.get())){
@@ -73,11 +75,11 @@ public class WarCustomItemRender extends BlockEntityWithoutLevelRenderer {
 
     private void fillRect(BufferBuilder builder, int x, int y, int width, int height, int color) {
         int r = color >> 16 & 255, g = color >> 8 & 255, b = color & 255, a = 255;
-        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        builder.vertex((double) (x + 0), (double) (y + 0), 0.0D).color(r, g, b, a).endVertex();
-        builder.vertex((double) (x + 0), (double) (y + height), 0.0D).color(r, g, b, a).endVertex();
-        builder.vertex((double) (x + width), (double) (y + height), 0.0D).color(r, g, b, a).endVertex();
-        builder.vertex((double) (x + width), (double) (y + 0), 0.0D).color(r, g, b, a).endVertex();
-        BufferUploader.drawWithShader(builder.end());
+        BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        bb.addVertex((float) x, (float) y, 0.0F).setColor(r, g, b, a);
+        bb.addVertex((float) x, (float) (y + height), 0.0F).setColor(r, g, b, a);
+        bb.addVertex((float) (x + width), (float) (y + height), 0.0F).setColor(r, g, b, a);
+        bb.addVertex((float) (x + width), (float) y, 0.0F).setColor(r, g, b, a);
+        BufferUploader.drawWithShader(bb.buildOrThrow());
     }
 }

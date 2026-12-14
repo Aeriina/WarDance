@@ -1,4 +1,5 @@
 package jackiecrazy.wardance.client;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import jackiecrazy.footwork.client.screen.dashboard.PonderingOrb;
 import jackiecrazy.footwork.event.DashboardEvent;
@@ -14,16 +15,17 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 
-@Mod.EventBusSubscriber(value = Dist.CLIENT, modid = WarDance.MODID)
+@EventBusSubscriber(value = Dist.CLIENT, modid = WarDance.MODID)
 public class DashboardEvents {
-    private static final ResourceLocation SKILL = new ResourceLocation(WarDance.MODID, "textures/gui/skill.png");
-    private static final ResourceLocation MANUALIZE = new ResourceLocation(WarDance.MODID, "textures/gui/manualize.png");
-    private static final ResourceLocation QUIVER = new ResourceLocation(WarDance.MODID, "textures/gui/quiver.png");
-    private static final ResourceLocation WEEB = new ResourceLocation(WarDance.MODID, "textures/gui/weeb.png");
+    private static final ResourceLocation SKILL = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "textures/gui/skill.png");
+    private static final ResourceLocation MANUALIZE = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "textures/gui/manualize.png");
+    private static final ResourceLocation QUIVER = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "textures/gui/quiver.png");
+    private static final ResourceLocation WEEB = ResourceLocation.fromNamespaceAndPath(WarDance.MODID, "textures/gui/weeb.png");
 
     @SubscribeEvent
     public static void add(DashboardEvent e) {
@@ -31,7 +33,7 @@ public class DashboardEvents {
         if (player.getMainHandItem().getItem() == Items.WRITTEN_BOOK)
             e.addThought(new PonderingOrb(e.getScreen(), MANUALIZE, a -> {
                 if (player.getMainHandItem().getItem() == Items.WRITTEN_BOOK) {
-                    CombatChannel.INSTANCE.sendToServer(new ManualizePacket());
+                    PacketDistributor.sendToServer(new ManualizePacket());
                     player.displayClientMessage(Component.translatable("wardance.manualized"), true);
                     Minecraft.getInstance().setScreen(null);
                 }
@@ -40,10 +42,10 @@ public class DashboardEvents {
             e.addThought(new PonderingOrb(e.getScreen(), SKILL, a -> e.getScreen().getMinecraft().setScreen(new SkillSelectionScreen()), Component.translatable("wardance.dashboard.skills")));
         }
         e.addThought(new PonderingOrb(e.getScreen(), QUIVER, a-> {
-            CombatChannel.INSTANCE.sendToServer(new OpenQuiverScreenPacket());
+            PacketDistributor.sendToServer(new OpenQuiverScreenPacket());
         }, Component.translatable("wardance.dashboard.quiver")));
         e.addThought(new PonderingOrb(e.getScreen(), WEEB, a-> {
-            CombatChannel.INSTANCE.sendToServer(new OpenStudyScreenPacket());
+            PacketDistributor.sendToServer(new OpenStudyScreenPacket());
         }, Component.translatable("wardance.dashboard.weeb")));
     }
 }
