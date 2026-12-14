@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 
 public class TooltipUtils {
     static final Pattern TOOLTIP_PATTERN = Pattern.compile(
-            "\\{[^}]*\\}", Pattern.CASE_INSENSITIVE);
+            "\\{[^}]*}", Pattern.CASE_INSENSITIVE);
 
     public static Component tooltipText(String string) {
         if(string.isEmpty())return Component.empty();
@@ -25,7 +25,7 @@ public class TooltipUtils {
             int start = matcher.start();
             int end = matcher.end();
             String literal = string.substring(lastEnd, start);
-            if (literal.length() > 0) {
+            if (!literal.isEmpty()) {
                 if (ichat == null) ichat = Component.literal(literal);
                 else ichat.append(literal);
             }
@@ -57,7 +57,7 @@ public class TooltipUtils {
             Style style = tooltipText.getStyle();
             if (!formatting.isEmpty()) style = style.applyFormats(formatting.toArray(fff));
             if (!tooltip.isEmpty())
-                style = style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, unTooltipL18N(tooltip, (Object) additionalData)));
+                style = style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, unTooltipL18N(tooltip, (Object[]) additionalData)));
             tooltipText.setStyle(style);
             if (ichat == null) ichat = Component.literal("");
             //literal
@@ -67,12 +67,21 @@ public class TooltipUtils {
         // Append the rest of the message.
         String end = string.substring(lastEnd);
         if (ichat == null) ichat = Component.literal(end);
-        else if (end.length() > 0) ichat.append(Component.literal(string.substring(lastEnd)));
+        else if (!end.isEmpty()) ichat.append(Component.literal(string.substring(lastEnd)));
         return ichat;
     }
 
     public static Component unTooltipL18N(String resource, Object... additional) {
-        String string = Component.translatable(resource, additional).getString();
+        Object[] sanitized = new Object[additional.length];
+        for (int i = 0; i < additional.length; i++) {
+            Object arg = additional[i];
+            if (arg instanceof Component || arg instanceof Number || arg instanceof Boolean || arg instanceof String) {
+                sanitized[i] = arg;
+            } else {
+                sanitized[i] = String.valueOf(arg);
+            }
+        }
+        String string = Component.translatable(resource, sanitized).getString();
         MutableComponent ichat = null;
         Matcher matcher = TOOLTIP_PATTERN.matcher(string);
         int lastEnd = 0;
@@ -82,7 +91,7 @@ public class TooltipUtils {
             int start = matcher.start();
             int end = matcher.end();
             String literal = string.substring(lastEnd, start);
-            if (literal.length() > 0) {
+            if (!literal.isEmpty()) {
                 if (ichat == null) ichat = Component.literal(literal);
                 else ichat.append(literal);
             }
@@ -112,7 +121,7 @@ public class TooltipUtils {
         // Append the rest of the message.
         String end = string.substring(lastEnd);
         if (ichat == null) ichat = Component.literal(end);
-        else if (end.length() > 0) ichat.append(Component.literal(string.substring(lastEnd)));
+        else if (!end.isEmpty()) ichat.append(Component.literal(string.substring(lastEnd)));
         return ichat;
     }
 }
